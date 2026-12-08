@@ -18,8 +18,11 @@ object JourneyLogic {
     fun disableOneShotOnFire(alarm: AlarmDef): AlarmDef =
         if (!alarm.isRecurring) alarm.copy(enabled = false) else alarm
 
-    fun shouldRescheduleAfterBoot(alarm: AlarmDef, hasSession: Boolean): Boolean =
-        AlarmLifecycle.shouldScheduleOnBoot(alarm.enabled, hasSession)
+    fun shouldRescheduleAfterBoot(alarm: AlarmDef, hasSnoozedSession: Boolean): Boolean =
+        AlarmLifecycle.shouldScheduleOnBoot(alarm.enabled, hasSnoozedSession)
+
+    fun shouldRearmAfterDismiss(alarm: AlarmDef): Boolean =
+        AlarmLifecycle.shouldRearmRecurringAfterDismiss(alarm.isRecurring, alarm.enabled)
 
     fun restoreSessionKeepsPolicy(original: AlarmSessionRecord): Int = original.dismissPolicy
 

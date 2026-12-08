@@ -4,10 +4,15 @@ object AlarmLifecycle {
 
     fun shouldDisableAfterCompletion(isRecurring: Boolean): Boolean = !isRecurring
 
+    // Skip only while a snooze PI owns the near-term fire; ringing must not block
+    // re-arming (AlarmManager is empty after reboot).
     fun shouldScheduleOnBoot(
         enabled: Boolean,
-        hasActiveOrSnoozedSession: Boolean
-    ): Boolean = enabled && !hasActiveOrSnoozedSession
+        hasSnoozedSession: Boolean
+    ): Boolean = enabled && !hasSnoozedSession
+
+    fun shouldRearmRecurringAfterDismiss(isRecurring: Boolean, stillEnabled: Boolean): Boolean =
+        isRecurring && stillEnabled
 
     // Deleted/missing alarm: never start a phantom plain-dismiss session.
     fun shouldStartSessionForFire(alarmExists: Boolean): Boolean = alarmExists

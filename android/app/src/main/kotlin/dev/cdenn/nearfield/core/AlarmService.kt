@@ -52,9 +52,11 @@ class AlarmService : Service() {
             AlarmConstants.ACTION_DISMISS ->
                 dismiss(
                     method = intent.getStringExtra(AlarmConstants.EXTRA_COMPLETION_METHOD)
-                        ?: AlarmSessionRecord.COMPLETION_DISMISS
+                        ?: AlarmSessionRecord.COMPLETION_DISMISS,
+                    sessionId = intent.getStringExtra(AlarmConstants.EXTRA_SESSION_ID)
                 )
-            AlarmConstants.ACTION_SNOOZE -> snooze()
+            AlarmConstants.ACTION_SNOOZE ->
+                snooze(intent.getStringExtra(AlarmConstants.EXTRA_SESSION_ID))
             else -> if (currentSessionId == null && sessionStore.getActive() == null) stopSelf()
         }
         return START_REDELIVER_INTENT
@@ -76,8 +78,7 @@ class AlarmService : Service() {
             active.state == AlarmSessionRecord.STATE_RINGING &&
             AlarmLifecycle.shouldQueueIncomingFire(true, alarmId, active.alarmId)
         ) {
-            sessionStore.enqueueFire(alarm)
-            // Queueing still consumes this occurrence for one-shot alarms.
+            queueIncomingFire(alarm, isSnoozeFire, existingSessionId)
             if (!alarm.isRecurring && alarm.enabled) {
                 alarmStore.put(alarm.copy(enabled = false))
                 scheduler.cancel(alarm.id)
@@ -98,25 +99,51 @@ class AlarmService : Service() {
         ring(session, alarm)
     }
 
+    private fun queueIncomingFire(
+        alarm: Alarm,
+        isSnoozeFire: Boolean,
+        existingSessionId: String?
+    ) {
+        val existing = findExistingSession(alarm.id, isSnoozeFire, existingSessionId)
+        if (existing != null) {
+            sessionStore.enqueueSession(existing.withResumeRinging(System.currentTimeMillis()))
+        } else {
+            sessionStore.enqueueFire(alarm)
+        }
+    }
+
+    private fun findExistingSession(
+        alarmId: String,
+        isSnoozeFire: Boolean,
+        existingSessionId: String?
+    ): AlarmSessionRecord? {
+        if (existingSessionId != null) {
+            sessionStore.getSession(existingSessionId)?.let { return it }
+        }
+        if (isSnoozeFire) {
+            return sessionStore.getByAlarmId(alarmId)
+                .firstOrNull { it.state == AlarmSessionRecord.STATE_SNOOZED }
+        }
+        return null
+    }
+
     private fun resolveSessionForFire(
         alarm: Alarm,
         isSnoozeFire: Boolean,
         existingSessionId: String?
     ): AlarmSessionRecord {
-        if (existingSessionId != null) {
-            val existing = sessionStore.getSession(existingSessionId)
-            if (existing != null) {
-                return sessionStore.activate(existing.withResumeRinging(System.currentTimeMillis()))
-            }
-        }
-        if (isSnoozeFire) {
-            val snoozed = sessionStore.getByAlarmId(alarm.id)
-                .firstOrNull { it.state == AlarmSessionRecord.STATE_SNOOZED }
-            if (snoozed != null) {
-                return sessionStore.activate(snoozed.withResumeRinging(System.currentTimeMillis()))
-            }
+        val existing = findExistingSession(alarm.id, isSnoozeFire, existingSessionId)
+        if (existing != null) {
+            sessionStore.completeOtherOpenSessions(alarm.id, existing.sessionId)
+            return sessionStore.activate(existing.withResumeRinging(System.currentTimeMillis()))
         }
         return sessionStore.createRingingSession(alarm)
+    }
+
+    private fun resolveCommandSession(sessionId: String?): AlarmSessionRecord? {
+        val active = sessionStore.getActive() ?: AlarmSession.current ?: return null
+        if (sessionId != null && active.sessionId != sessionId) return null
+        return active
     }
 
     private fun reopen(alarmId: String?, sessionId: String?) {
@@ -169,12 +196,14 @@ class AlarmService : Service() {
         )
     }
 
-    private fun dismiss(method: String) {
-        val session = sessionStore.getActive() ?: AlarmSession.current
+    private fun dismiss(method: String, sessionId: String?) {
+        val session = resolveCommandSession(sessionId)
         if (session == null) {
-            teardownMediaOnly()
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            if (sessionStore.getActive() == null && AlarmSession.current == null) {
+                teardownMediaOnly()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
             return
         }
 
@@ -189,6 +218,15 @@ class AlarmService : Service() {
             }
         } else {
             scheduler.cancelSnooze(session.alarmId)
+            alarmStore.get(session.alarmId)?.let { alarm ->
+                if (AlarmLifecycle.shouldRearmRecurringAfterDismiss(
+                        isRecurring = session.isRecurring,
+                        stillEnabled = alarm.enabled
+                    )
+                ) {
+                    scheduler.schedule(alarm, minLeadMillis = 60_000L)
+                }
+            }
         }
 
         teardownMediaOnly()
@@ -200,12 +238,9 @@ class AlarmService : Service() {
         advanceQueueOrStop()
     }
 
-    private fun snooze() {
-        val session = sessionStore.getActive() ?: AlarmSession.current
-        if (session == null || !session.allowSnooze) {
-            dismiss(AlarmSessionRecord.COMPLETION_DISMISS)
-            return
-        }
+    private fun snooze(sessionId: String?) {
+        val session = resolveCommandSession(sessionId) ?: return
+        if (!session.allowSnooze) return
 
         val minutes = session.snoozeMinutes.coerceAtLeast(1)
         val until = scheduler.scheduleSnooze(session.alarmId, minutes)

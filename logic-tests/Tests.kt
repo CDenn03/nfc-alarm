@@ -41,16 +41,27 @@ fun main() {
     val once = JourneyLogic.AlarmDef("once1", enabled = true, isRecurring = false)
     val afterFire = JourneyLogic.disableOneShotOnFire(once)
     check("one-shot disabled on fire", !afterFire.enabled)
-    check("boot skips disabled one-shot", !JourneyLogic.shouldRescheduleAfterBoot(afterFire, hasSession = false))
-    check("boot skips while session active",
-        !JourneyLogic.shouldRescheduleAfterBoot(once.copy(enabled = true), hasSession = true))
+    check("boot skips disabled one-shot", !JourneyLogic.shouldRescheduleAfterBoot(afterFire, hasSnoozedSession = false))
+    check("boot skips while snoozed",
+        !JourneyLogic.shouldRescheduleAfterBoot(once.copy(enabled = true), hasSnoozedSession = true))
+    check("boot still schedules while only ringing",
+        JourneyLogic.shouldRescheduleAfterBoot(
+            JourneyLogic.AlarmDef("r1", enabled = true, isRecurring = true),
+            hasSnoozedSession = false
+        ))
     check("recurring still schedules on boot",
         JourneyLogic.shouldRescheduleAfterBoot(
             JourneyLogic.AlarmDef("r1", enabled = true, isRecurring = true),
-            hasSession = false
+            hasSnoozedSession = false
         ))
     check("completed one-shot stays disabled after timezone-style reschedule",
-        !JourneyLogic.shouldRescheduleAfterBoot(afterFire, hasSession = false))
+        !JourneyLogic.shouldRescheduleAfterBoot(afterFire, hasSnoozedSession = false))
+    check("rearm recurring after dismiss",
+        JourneyLogic.shouldRearmAfterDismiss(
+            JourneyLogic.AlarmDef("r1", enabled = true, isRecurring = true)
+        ))
+    check("do not rearm disabled one-shot after dismiss",
+        !JourneyLogic.shouldRearmAfterDismiss(afterFire))
 
     check("disable after completion for one-shot",
         AlarmLifecycle.shouldDisableAfterCompletion(isRecurring = false))

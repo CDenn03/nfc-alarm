@@ -56,33 +56,8 @@ class AlarmSessionStore(context: Context) {
     }
 
     fun enqueueFire(alarm: Alarm, triggeredAt: Long = System.currentTimeMillis()): AlarmSessionRecord {
-        val record = AlarmSessionRecord.fromAlarmSnapshot(
-            sessionId = UUID.randomUUID().toString(),
-            alarmId = alarm.id,
-            label = alarm.label,
-            hour = alarm.hour,
-            minute = alarm.minute,
-            requiredTagIds = alarm.requiredTagIds,
-            dismissPolicy = alarm.dismissPolicy,
-            allowSnooze = alarm.allowSnooze,
-            snoozeMinutes = alarm.snoozeMinutes,
-            soundUri = alarm.soundUri,
-            soundVolume = alarm.soundVolume,
-            soundStartPosition = alarm.soundStartPosition,
-            soundEndPosition = alarm.soundEndPosition,
-            vibrate = alarm.vibrate,
-            vibrationPattern = alarm.vibrationPattern,
-            vibrationIntensity = alarm.vibrationIntensity,
-            isRecurring = alarm.isRecurring,
-            triggeredAt = triggeredAt
-        ).copy(state = AlarmSessionRecord.STATE_RINGING)
-        synchronized(lock) {
-            putSession(record)
-            val queue = queuedSessionIds().toMutableList()
-            if (record.sessionId !in queue) queue.add(record.sessionId)
-            setQueuedSessionIds(queue)
-        }
-        return record
+        val record = snapshotFromAlarm(alarm, triggeredAt)
+        return enqueueSession(record)
     }
 
     fun getActive(): AlarmSessionRecord? = synchronized(lock) {
@@ -178,8 +153,33 @@ class AlarmSessionStore(context: Context) {
         }
     }
 
+    fun hasSnoozedFor(alarmId: String): Boolean = synchronized(lock) {
+        sessions().any {
+            it.alarmId == alarmId && it.state == AlarmSessionRecord.STATE_SNOOZED
+        }
+    }
+
     fun allSnoozed(): List<AlarmSessionRecord> = synchronized(lock) {
         sessions().filter { it.state == AlarmSessionRecord.STATE_SNOOZED }
+    }
+
+    fun completeOtherOpenSessions(alarmId: String, keepSessionId: String) = synchronized(lock) {
+        completeOtherOpenSessionsUnlocked(alarmId, keepSessionId)
+    }
+
+    fun enqueueSession(record: AlarmSessionRecord): AlarmSessionRecord {
+        val ringing = record.copy(
+            state = AlarmSessionRecord.STATE_RINGING,
+            scheduledSnoozeAt = null
+        )
+        synchronized(lock) {
+            completeOtherOpenSessionsUnlocked(ringing.alarmId, ringing.sessionId)
+            putSession(ringing)
+            val queue = queuedSessionIds().toMutableList()
+            if (ringing.sessionId !in queue) queue.add(ringing.sessionId)
+            setQueuedSessionIds(queue)
+        }
+        return ringing
     }
 
     fun queuedSessionIds(): List<String> {
@@ -195,6 +195,26 @@ class AlarmSessionStore(context: Context) {
 
     private fun getSessionUnlocked(sessionId: String): AlarmSessionRecord? =
         sessions().firstOrNull { it.sessionId == sessionId }
+
+    private fun completeOtherOpenSessionsUnlocked(alarmId: String, keepSessionId: String) {
+        sessions()
+            .filter {
+                it.alarmId == alarmId &&
+                    it.sessionId != keepSessionId &&
+                    (it.state == AlarmSessionRecord.STATE_RINGING ||
+                        it.state == AlarmSessionRecord.STATE_SNOOZED)
+            }
+            .forEach { open ->
+                putSession(
+                    open.copy(
+                        state = AlarmSessionRecord.STATE_COMPLETED,
+                        completedAt = System.currentTimeMillis(),
+                        completionMethod = AlarmSessionRecord.COMPLETION_DISMISS,
+                        scheduledSnoozeAt = null
+                    )
+                )
+            }
+    }
 
     private fun sessions(): List<AlarmSessionRecord> {
         val raw = prefs.getString(KEY_SESSIONS, null) ?: return emptyList()

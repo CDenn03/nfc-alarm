@@ -59,7 +59,7 @@ class BootReceiver : BroadcastReceiver() {
             .filter {
                 AlarmLifecycle.shouldScheduleOnBoot(
                     enabled = it.enabled,
-                    hasActiveOrSnoozedSession = sessions.hasActiveOrSnoozedFor(it.id)
+                    hasSnoozedSession = sessions.hasSnoozedFor(it.id)
                 )
             }
             .forEach { scheduler.schedule(it) }
