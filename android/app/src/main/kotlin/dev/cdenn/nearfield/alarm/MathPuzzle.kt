@@ -1,5 +1,4 @@
-package dev.cdenn.nearfield.core
-
+package dev.cdenn.nearfield.alarm
 import java.util.Random
 
 object MathPuzzle {

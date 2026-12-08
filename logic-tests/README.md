@@ -8,9 +8,9 @@ needed.
 ```bash
 KOTLINC=/opt/android-studio/plugins/Kotlin/kotlinc/bin/kotlinc
 $KOTLINC *.kt \
-  ../android/app/src/main/kotlin/dev/cdenn/nearfield/core/MathPuzzle.kt \
-  ../android/app/src/main/kotlin/dev/cdenn/nearfield/core/AlarmSession.kt \
-  ../android/app/src/main/kotlin/dev/cdenn/nearfield/core/AlarmLifecycle.kt \
+  ../android/app/src/main/kotlin/dev/cdenn/nearfield/alarm/MathPuzzle.kt \
+  ../android/app/src/main/kotlin/dev/cdenn/nearfield/session/AlarmSession.kt \
+  ../android/app/src/main/kotlin/dev/cdenn/nearfield/alarm/AlarmLifecycle.kt \
   -include-runtime -d test.jar
 java -jar test.jar
 ```

@@ -1,5 +1,9 @@
-package dev.cdenn.nearfield.core
+package dev.cdenn.nearfield.alarm
 
+import dev.cdenn.nearfield.nfc.NfcManager
+import dev.cdenn.nearfield.session.AlarmSession
+import dev.cdenn.nearfield.session.AlarmSessionRecord
+import dev.cdenn.nearfield.session.TapOutcome
 import android.app.Activity
 import android.content.Intent
 import android.nfc.NfcAdapter
@@ -14,9 +18,8 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import dev.cdenn.nearfield.R
-import dev.cdenn.nearfield.data.AlarmSessionStore
-import dev.cdenn.nearfield.data.AlarmStore
-import dev.cdenn.nearfield.data.NfcTagStore
+import dev.cdenn.nearfield.session.AlarmSessionStore
+import dev.cdenn.nearfield.nfc.NfcTagStore
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date

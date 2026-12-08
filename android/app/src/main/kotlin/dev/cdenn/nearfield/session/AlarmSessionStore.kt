@@ -1,9 +1,6 @@
-package dev.cdenn.nearfield.data
-
+package dev.cdenn.nearfield.session
 import android.content.Context
-import dev.cdenn.nearfield.core.AlarmSession
-import dev.cdenn.nearfield.core.AlarmSessionRecord
-import dev.cdenn.nearfield.model.Alarm
+import dev.cdenn.nearfield.alarm.Alarm
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID

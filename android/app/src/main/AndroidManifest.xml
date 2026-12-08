@@ -18,7 +18,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Near Field">
         <activity
-            android:name=".MainActivity"
+            android:name=".app.MainActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:exported="true"
             android:hardwareAccelerated="true"
@@ -36,10 +36,10 @@
         </activity>
 
         <receiver
-            android:name=".core.AlarmReceiver"
+            android:name=".alarm.AlarmReceiver"
             android:exported="false" />
         <receiver
-            android:name=".core.BootReceiver"
+            android:name=".alarm.BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -49,7 +49,7 @@
             </intent-filter>
         </receiver>
         <service
-            android:name=".core.AlarmService"
+            android:name=".alarm.AlarmService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -57,7 +57,7 @@
                 android:value="alarm" />
         </service>
         <activity
-            android:name=".core.AlarmActivity"
+            android:name=".alarm.AlarmActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"

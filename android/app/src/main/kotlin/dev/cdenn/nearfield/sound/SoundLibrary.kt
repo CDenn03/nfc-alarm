@@ -1,5 +1,4 @@
-package dev.cdenn.nearfield.data
-
+package dev.cdenn.nearfield.sound
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer

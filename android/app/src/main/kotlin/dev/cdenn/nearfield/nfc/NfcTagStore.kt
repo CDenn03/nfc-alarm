@@ -1,5 +1,4 @@
-package dev.cdenn.nearfield.data
-
+package dev.cdenn.nearfield.nfc
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject

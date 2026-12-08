@@ -7,13 +7,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
 import android.provider.Settings
-import dev.cdenn.nearfield.core.AlarmScheduler
-import dev.cdenn.nearfield.core.AlarmSessionRecord
-import dev.cdenn.nearfield.core.VibrationTester
-import dev.cdenn.nearfield.data.AlarmSessionStore
-import dev.cdenn.nearfield.data.AlarmStore
-import dev.cdenn.nearfield.data.SoundLibrary
-import dev.cdenn.nearfield.model.Alarm
+import dev.cdenn.nearfield.alarm.AlarmScheduler
+import dev.cdenn.nearfield.session.AlarmSessionRecord
+import dev.cdenn.nearfield.sound.VibrationTester
+import dev.cdenn.nearfield.session.AlarmSessionStore
+import dev.cdenn.nearfield.alarm.AlarmStore
+import dev.cdenn.nearfield.sound.SoundLibrary
+import dev.cdenn.nearfield.alarm.Alarm
 import java.time.LocalDate
 import java.util.Calendar
 

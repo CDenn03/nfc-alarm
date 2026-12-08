@@ -1,11 +1,9 @@
-package dev.cdenn.nearfield.core
-
+package dev.cdenn.nearfield.alarm
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import dev.cdenn.nearfield.model.Alarm
 
 class AlarmVibrator(context: Context) {
 

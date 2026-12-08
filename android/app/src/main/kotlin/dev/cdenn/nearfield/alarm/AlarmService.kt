@@ -1,5 +1,7 @@
-package dev.cdenn.nearfield.core
+package dev.cdenn.nearfield.alarm
 
+import dev.cdenn.nearfield.session.AlarmSession
+import dev.cdenn.nearfield.session.AlarmSessionRecord
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -13,9 +15,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import dev.cdenn.nearfield.R
-import dev.cdenn.nearfield.data.AlarmSessionStore
-import dev.cdenn.nearfield.data.AlarmStore
-import dev.cdenn.nearfield.model.Alarm
+import dev.cdenn.nearfield.session.AlarmSessionStore
 import dev.cdenn.nearfield.pigeon.AlarmBridge
 
 class AlarmService : Service() {

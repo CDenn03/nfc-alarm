@@ -23,9 +23,9 @@
 <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
 <!-- ===== components (inside <application>) ===== -->
-<receiver android:name=".core.AlarmReceiver" android:exported="false" />
+<receiver android:name=".alarm.AlarmReceiver" android:exported="false" />
 
-<receiver android:name=".core.BootReceiver" android:exported="true">
+<receiver android:name=".alarm.BootReceiver" android:exported="true">
     <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />
         <action android:name="android.intent.action.QUICKBOOT_POWERON" />
@@ -35,7 +35,7 @@
 </receiver>
 
 <service
-    android:name=".core.AlarmService"
+    android:name=".alarm.AlarmService"
     android:exported="false"
     android:foregroundServiceType="specialUse">
     <property
@@ -44,7 +44,7 @@
 </service>
 
 <activity
-    android:name=".core.AlarmActivity"
+    android:name=".alarm.AlarmActivity"
     android:exported="false"
     android:showWhenLocked="true"
     android:turnScreenOn="true"

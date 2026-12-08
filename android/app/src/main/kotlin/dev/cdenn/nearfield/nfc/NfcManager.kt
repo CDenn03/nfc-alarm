@@ -1,5 +1,4 @@
-package dev.cdenn.nearfield.core
-
+package dev.cdenn.nearfield.nfc
 import android.nfc.Tag
 import android.nfc.tech.MifareUltralight
 import java.io.IOException

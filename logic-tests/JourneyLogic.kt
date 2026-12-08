@@ -1,5 +1,8 @@
 package dev.cdenn.nearfield.core
 
+import dev.cdenn.nearfield.alarm.AlarmLifecycle
+import dev.cdenn.nearfield.session.AlarmSessionRecord
+
 object JourneyLogic {
 
     data class AlarmDef(

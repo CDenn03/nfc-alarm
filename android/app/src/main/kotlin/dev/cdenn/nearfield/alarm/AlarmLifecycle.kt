@@ -1,4 +1,6 @@
-package dev.cdenn.nearfield.core
+package dev.cdenn.nearfield.alarm
+
+import dev.cdenn.nearfield.session.AlarmSessionRecord
 
 object AlarmLifecycle {
 

@@ -1,6 +1,7 @@
-package dev.cdenn.nearfield.core
+package dev.cdenn.nearfield.sound
 
 import android.content.Context
+import dev.cdenn.nearfield.alarm.AlarmVibrator
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator

@@ -1,5 +1,4 @@
-package dev.cdenn.nearfield.core
-
+package dev.cdenn.nearfield.alarm
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer

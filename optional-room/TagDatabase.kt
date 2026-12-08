@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import dev.cdenn.nearfield.data.NfcTagRecord
+import dev.cdenn.nearfield.nfc.NfcTagRecord
 
 /** OPTIONAL — see README-phase3.md. */
 @Database(entities = [NfcTagEntity::class], version = 1, exportSchema = false)

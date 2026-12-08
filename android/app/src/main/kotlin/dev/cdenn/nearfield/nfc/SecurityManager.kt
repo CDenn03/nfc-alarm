@@ -1,5 +1,4 @@
-package dev.cdenn.nearfield.core
-
+package dev.cdenn.nearfield.nfc
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties

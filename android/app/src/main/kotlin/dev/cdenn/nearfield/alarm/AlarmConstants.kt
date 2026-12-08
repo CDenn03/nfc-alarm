@@ -1,5 +1,4 @@
-package dev.cdenn.nearfield.core
-
+package dev.cdenn.nearfield.alarm
 object AlarmConstants {
     const val CHANNEL_ID = "near_field_active"
     const val CHANNEL_NAME = "Active alarm"

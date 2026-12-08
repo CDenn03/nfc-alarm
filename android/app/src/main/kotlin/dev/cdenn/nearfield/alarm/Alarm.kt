@@ -1,5 +1,4 @@
-package dev.cdenn.nearfield.model
-
+package dev.cdenn.nearfield.alarm
 data class Alarm(
     val id: String,
     val hour: Int,

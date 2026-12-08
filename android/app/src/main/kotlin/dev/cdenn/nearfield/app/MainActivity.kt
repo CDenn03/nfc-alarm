@@ -1,4 +1,4 @@
-package dev.cdenn.nearfield
+package dev.cdenn.nearfield.app
 
 import android.Manifest
 import android.content.Intent
@@ -13,11 +13,11 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import dev.cdenn.nearfield.core.NfcManager
-import dev.cdenn.nearfield.core.SecurityManager
-import dev.cdenn.nearfield.data.AlarmStore
-import dev.cdenn.nearfield.data.NfcTagRecord
-import dev.cdenn.nearfield.data.NfcTagStore
+import dev.cdenn.nearfield.nfc.NfcManager
+import dev.cdenn.nearfield.nfc.SecurityManager
+import dev.cdenn.nearfield.alarm.AlarmStore
+import dev.cdenn.nearfield.nfc.NfcTagRecord
+import dev.cdenn.nearfield.nfc.NfcTagStore
 import dev.cdenn.nearfield.pigeon.AlarmBridge
 import dev.cdenn.nearfield.pigeon.AlarmFlutterApi
 import dev.cdenn.nearfield.pigeon.AlarmHostApi

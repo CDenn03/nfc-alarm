@@ -1,10 +1,9 @@
-package dev.cdenn.nearfield.core
+package dev.cdenn.nearfield.alarm
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
-import dev.cdenn.nearfield.data.AlarmStore
 
 class AlarmReceiver : BroadcastReceiver() {
 

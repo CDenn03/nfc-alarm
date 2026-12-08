@@ -1,5 +1,4 @@
-package dev.cdenn.nearfield.core
-
+package dev.cdenn.nearfield.session
 // At most one RINGING session; extra fires FIFO-queued; dismiss/snooze promotes next.
 data class AlarmSessionRecord(
     val sessionId: String,
@@ -213,7 +212,7 @@ enum class TapOutcome {
 
 /**
  * Process-wide cache of the active session. Survives Activity recreation only;
- * [dev.cdenn.nearfield.data.AlarmSessionStore] is the durable source of truth.
+ * [dev.cdenn.nearfield.session.AlarmSessionStore] is the durable source of truth.
  */
 object AlarmSession {
 

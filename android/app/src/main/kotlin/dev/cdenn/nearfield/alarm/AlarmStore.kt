@@ -1,7 +1,5 @@
-package dev.cdenn.nearfield.data
-
+package dev.cdenn.nearfield.alarm
 import android.content.Context
-import dev.cdenn.nearfield.model.Alarm
 import org.json.JSONArray
 import org.json.JSONObject
 
