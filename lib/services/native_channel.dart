@@ -65,11 +65,18 @@ class NativeChannel {
         .toList();
   }
 
-  Future<void> previewSound(String uri, {double volume = 1.0}) =>
-      _alarm.previewSound(uri, volume);
+  Future<void> previewSound(
+    String uri, {
+    double volume = 1.0,
+    double startPosition = 0.0,
+    double endPosition = 1.0,
+  }) =>
+      _alarm.previewSound(uri, volume, startPosition, endPosition);
 
   Future<void> setPreviewVolume(double volume) =>
       _alarm.setPreviewVolume(volume);
+
+  Future<double> previewPlaybackFraction() => _alarm.previewPlaybackFraction();
 
   Future<void> stopSoundPreview() => _alarm.stopSoundPreview();
 

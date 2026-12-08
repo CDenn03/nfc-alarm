@@ -63,11 +63,24 @@ class AlarmProvider extends ChangeNotifier {
 
   Future<List<SoundOption>> listSounds() => _channel.listSounds();
   
-  Future<void> previewSound(String uri, {double volume = 1.0}) => 
-      _channel.previewSound(uri, volume: volume);
-  
-  Future<void> setPreviewVolume(double volume) => 
+  Future<void> previewSound(
+    String uri, {
+    double volume = 1.0,
+    double startPosition = 0.0,
+    double endPosition = 1.0,
+  }) =>
+      _channel.previewSound(
+        uri,
+        volume: volume,
+        startPosition: startPosition,
+        endPosition: endPosition,
+      );
+
+  Future<void> setPreviewVolume(double volume) =>
       _channel.setPreviewVolume(volume);
+
+  Future<double> previewPlaybackFraction() =>
+      _channel.previewPlaybackFraction();
   
   Future<void> stopSoundPreview() => _channel.stopSoundPreview();
   

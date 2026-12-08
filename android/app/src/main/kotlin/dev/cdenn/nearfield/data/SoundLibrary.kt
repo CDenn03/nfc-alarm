@@ -2,11 +2,11 @@ package dev.cdenn.nearfield.data
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioManager
 import android.media.MediaPlayer
-import android.media.Ringtone
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 
 data class SoundItem(val uri: String, val title: String, val kind: Int)
@@ -16,6 +16,11 @@ class SoundLibrary(context: Context) {
 
     private val appContext = context.applicationContext
     private var previewPlayer: MediaPlayer? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var clipWatch: Runnable? = null
+    private var startFraction = 0.0
+    private var endFraction = 1.0
+    private var clipEndMs = -1
 
     fun list(): List<SoundItem> {
         val items = mutableListOf<SoundItem>()
@@ -46,9 +51,16 @@ class SoundLibrary(context: Context) {
         return items
     }
 
-    fun preview(uri: String, volume: Double = 1.0) {
+    fun preview(
+        uri: String,
+        volume: Double = 1.0,
+        startPosition: Double = 0.0,
+        endPosition: Double = 1.0
+    ) {
         stopPreview()
         val target = volume.coerceIn(0.0, 1.0).toFloat()
+        startFraction = startPosition.coerceIn(0.0, 1.0)
+        endFraction = endPosition.coerceIn(startFraction, 1.0).coerceAtLeast(startFraction + 0.01)
         try {
             val player = MediaPlayer().apply {
                 setAudioAttributes(
@@ -58,12 +70,14 @@ class SoundLibrary(context: Context) {
                         .build()
                 )
                 setDataSource(appContext, Uri.parse(uri))
-                isLooping = true
+                isLooping = startFraction <= 0.0 && endFraction >= 1.0
                 prepareAsync()
                 setOnPreparedListener { mp ->
                     mp.setVolume(target, target)
+                    applyClip(mp)
                     mp.start()
-                    Log.d(TAG, "Preview started for: $uri volume=$target")
+                    scheduleClipLoop(mp)
+                    Log.d(TAG, "Preview started for: $uri volume=$target clip=$startFraction..$endFraction")
                 }
                 setOnErrorListener { _, what, extra ->
                     Log.e(TAG, "MediaPlayer error: what=$what, extra=$extra")
@@ -81,7 +95,18 @@ class SoundLibrary(context: Context) {
         previewPlayer?.setVolume(target, target)
     }
 
+    fun previewPlaybackFraction(): Double {
+        val player = previewPlayer ?: return -1.0
+        val duration = runCatching { player.duration }.getOrDefault(0)
+        if (duration <= 0) return -1.0
+        val position = runCatching { player.currentPosition }.getOrDefault(0)
+        return (position.toDouble() / duration).coerceIn(0.0, 1.0)
+    }
+
     fun stopPreview() {
+        clipWatch?.let { handler.removeCallbacks(it) }
+        clipWatch = null
+        clipEndMs = -1
         previewPlayer?.let { player ->
             try {
                 if (player.isPlaying) {
@@ -94,6 +119,35 @@ class SoundLibrary(context: Context) {
             }
         }
         previewPlayer = null
+    }
+
+    private fun applyClip(mp: MediaPlayer) {
+        val duration = mp.duration
+        if (duration <= 0 || (startFraction <= 0.0 && endFraction >= 1.0)) {
+            clipEndMs = -1
+            return
+        }
+        val startMs = (duration * startFraction).toInt().coerceIn(0, duration - 1)
+        clipEndMs = (duration * endFraction).toInt().coerceIn(startMs + 1, duration)
+        runCatching { mp.seekTo(startMs) }
+    }
+
+    private fun scheduleClipLoop(mp: MediaPlayer) {
+        if (clipEndMs <= 0) return
+        val duration = mp.duration
+        if (duration <= 0) return
+        val startMs = (duration * startFraction).toInt().coerceIn(0, duration - 1)
+        val watch = object : Runnable {
+            override fun run() {
+                val current = previewPlayer ?: return
+                if (current.currentPosition >= clipEndMs - 40) {
+                    runCatching { current.seekTo(startMs) }
+                }
+                handler.postDelayed(this, 200L)
+            }
+        }
+        clipWatch = watch
+        handler.post(watch)
     }
 
     private companion object {

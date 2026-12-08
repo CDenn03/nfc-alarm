@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/sound_option.dart';
@@ -43,8 +45,7 @@ class SoundPickerScreen extends StatefulWidget {
   State<SoundPickerScreen> createState() => _SoundPickerScreenState();
 }
 
-class _SoundPickerScreenState extends State<SoundPickerScreen>
-    with SingleTickerProviderStateMixin {
+class _SoundPickerScreenState extends State<SoundPickerScreen> {
   final _searchController = TextEditingController();
 
   List<SoundOption> _sounds = const [];
@@ -62,7 +63,7 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
   double _endPosition = 1.0;
   double _currentPlaybackPosition = 0.0;
 
-  late final AnimationController _playbackAnimController;
+  Timer? _playbackPoll;
 
   @override
   void initState() {
@@ -70,29 +71,30 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
     _volume = widget.initialVolume;
     _startPosition = widget.initialStartPosition;
     _endPosition = widget.initialEndPosition;
-    _playbackAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 30),
-    );
-    _playbackAnimController.addListener(_updatePlaybackPosition);
     _load();
   }
 
-  void _updatePlaybackPosition() {
-    if (_isPlaying) {
-      setState(() {
-        _currentPlaybackPosition = _startPosition +
-            (_endPosition - _startPosition) * _playbackAnimController.value;
-      });
-    }
+  void _startPlaybackPoll() {
+    _playbackPoll?.cancel();
+    _playbackPoll = Timer.periodic(const Duration(milliseconds: 200), (_) async {
+      if (!_isPlaying || !mounted) return;
+      final fraction = await widget.provider.previewPlaybackFraction();
+      if (!mounted || !_isPlaying) return;
+      if (fraction < 0) return;
+      setState(() => _currentPlaybackPosition = fraction);
+    });
+  }
+
+  void _stopPlaybackPoll() {
+    _playbackPoll?.cancel();
+    _playbackPoll = null;
   }
 
   @override
   void dispose() {
+    _stopPlaybackPoll();
     widget.provider.stopSoundPreview();
     _searchController.dispose();
-    _playbackAnimController.removeListener(_updatePlaybackPosition);
-    _playbackAnimController.dispose();
     super.dispose();
   }
 
@@ -156,7 +158,12 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
       await widget.provider.stopSoundPreview();
     }
 
-    await widget.provider.previewSound(sound.uri, volume: _volume);
+    await widget.provider.previewSound(
+      sound.uri,
+      volume: _volume,
+      startPosition: _startPosition,
+      endPosition: _endPosition,
+    );
     if (!mounted) return;
 
     setState(() {
@@ -164,18 +171,16 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
       _isPlaying = true;
       _currentPlaybackPosition = _startPosition;
     });
-
-    _playbackAnimController.forward(from: 0);
+    _startPlaybackPoll();
   }
 
   Future<void> _stopPreview() async {
+    _stopPlaybackPoll();
     await widget.provider.stopSoundPreview();
     if (!mounted) return;
     setState(() {
       _isPlaying = false;
     });
-    _playbackAnimController.stop();
-    _playbackAnimController.reset();
   }
 
   void _choose(SoundPickerResult result) {
@@ -521,11 +526,20 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
                     end: _endPosition,
                     currentPosition:
                         _isPlaying ? _currentPlaybackPosition : null,
-                    onChanged: (start, end) {
+                    onChanged: (start, end) async {
                       setState(() {
                         _startPosition = start;
                         _endPosition = end;
                       });
+                      final uri = _previewingUri;
+                      if (_isPlaying && uri != null) {
+                        await widget.provider.previewSound(
+                          uri,
+                          volume: _volume,
+                          startPosition: start,
+                          endPosition: end,
+                        );
+                      }
                     },
                   ),
                 ],

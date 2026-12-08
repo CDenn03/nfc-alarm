@@ -646,7 +646,7 @@ class AlarmHostApi {
     }
   }
 
-  Future<void> previewSound(String uri, double volume) async {
+  Future<void> previewSound(String uri, double volume, double startPosition, double endPosition) async {
     final String pigeonVar_channelName = 'dev.flutter.pigeon.near_field.AlarmHostApi.previewSound$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -654,7 +654,7 @@ class AlarmHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final List<Object?>? pigeonVar_replyList =
-        await pigeonVar_channel.send(<Object?>[uri, volume]) as List<Object?>?;
+        await pigeonVar_channel.send(<Object?>[uri, volume, startPosition, endPosition]) as List<Object?>?;
     if (pigeonVar_replyList == null) {
       throw _createConnectionError(pigeonVar_channelName);
     } else if (pigeonVar_replyList.length > 1) {
@@ -687,6 +687,34 @@ class AlarmHostApi {
       );
     } else {
       return;
+    }
+  }
+
+  /// 0..1 of full track duration while previewing; negative when idle.
+  Future<double> previewPlaybackFraction() async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.near_field.AlarmHostApi.previewPlaybackFraction$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_channel.send(null) as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else if (pigeonVar_replyList[0] == null) {
+      throw PlatformException(
+        code: 'null-error',
+        message: 'Host platform returned null value for non-null return value.',
+      );
+    } else {
+      return (pigeonVar_replyList[0] as double?)!;
     }
   }
 

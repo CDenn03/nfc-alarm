@@ -112,8 +112,15 @@ abstract class AlarmHostApi {
   String? displayNameForUri(String uri);
 
   List<SoundItemDto> listSounds();
-  void previewSound(String uri, double volume);
+  void previewSound(
+    String uri,
+    double volume,
+    double startPosition,
+    double endPosition,
+  );
   void setPreviewVolume(double volume);
+  /// 0..1 of full track duration while previewing; negative when idle.
+  double previewPlaybackFraction();
   void stopSoundPreview();
 
   void testVibration(int patternCode, double intensity);

@@ -337,8 +337,10 @@ interface AlarmHostApi {
   fun pickAlarmSound(callback: (Result<SoundSelection?>) -> Unit)
   fun displayNameForUri(uri: String): String?
   fun listSounds(): List<SoundItemDto>
-  fun previewSound(uri: String, volume: Double)
+  fun previewSound(uri: String, volume: Double, startPosition: Double, endPosition: Double)
   fun setPreviewVolume(volume: Double)
+  /** 0..1 of full track duration while previewing; negative when idle. */
+  fun previewPlaybackFraction(): Double
   fun stopSoundPreview()
   fun testVibration(patternCode: Long, intensity: Double)
   fun stopVibration()
@@ -556,8 +558,10 @@ interface AlarmHostApi {
             val args = message as List<Any?>
             val uriArg = args[0] as String
             val volumeArg = args[1] as Double
+            val startPositionArg = args[2] as Double
+            val endPositionArg = args[3] as Double
             val wrapped: List<Any?> = try {
-              api.previewSound(uriArg, volumeArg)
+              api.previewSound(uriArg, volumeArg, startPositionArg, endPositionArg)
               listOf(null)
             } catch (exception: Throwable) {
               wrapError(exception)
@@ -577,6 +581,21 @@ interface AlarmHostApi {
             val wrapped: List<Any?> = try {
               api.setPreviewVolume(volumeArg)
               listOf(null)
+            } catch (exception: Throwable) {
+              wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.near_field.AlarmHostApi.previewPlaybackFraction$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.previewPlaybackFraction())
             } catch (exception: Throwable) {
               wrapError(exception)
             }
