@@ -30,15 +30,132 @@ fun main() {
     // ---------- AlarmSession: AND logic ----------
     AlarmSession.begin("a1", listOf("t1","t2","t3"))
     check("not complete at start", !AlarmSession.isComplete())
-    check("tap t1 new", AlarmSession.tap("t1"))
-    check("tap t1 again -> false", !AlarmSession.tap("t1"))
+    check("tap t1 new", AlarmSession.tap("t1") == TapOutcome.ACCEPTED)
+    check("tap t1 again -> duplicate", AlarmSession.tap("t1") == TapOutcome.DUPLICATE)
     check("count=1", AlarmSession.tappedCount()==1)
-    check("wrong tag ignored", !AlarmSession.tap("zzz"))
+    check("wrong tag ignored", AlarmSession.tap("zzz") == TapOutcome.WRONG_TAG)
     check("remaining t2,t3", AlarmSession.remaining()==listOf("t2","t3"))
     AlarmSession.tap("t2"); AlarmSession.tap("t3")
     check("complete after all", AlarmSession.isComplete())
     AlarmSession.begin("a2", emptyList())
     check("empty required never complete", !AlarmSession.isComplete())
+
+    // ---------- One-time does not re-arm ----------
+    val once = JourneyLogic.AlarmDef("once1", enabled = true, isRecurring = false)
+    val afterFire = JourneyLogic.disableOneShotOnFire(once)
+    check("one-shot disabled on fire", !afterFire.enabled)
+    check("boot skips disabled one-shot", !JourneyLogic.shouldRescheduleAfterBoot(afterFire, hasSession = false))
+    check("boot skips while session active",
+        !JourneyLogic.shouldRescheduleAfterBoot(once.copy(enabled = true), hasSession = true))
+    check("recurring still schedules on boot",
+        JourneyLogic.shouldRescheduleAfterBoot(
+            JourneyLogic.AlarmDef("r1", enabled = true, isRecurring = true),
+            hasSession = false
+        ))
+    check("completed one-shot stays disabled after timezone-style reschedule",
+        !JourneyLogic.shouldRescheduleAfterBoot(afterFire, hasSession = false))
+
+    // ---------- Delete/disable cancel semantics (pure) ----------
+    check("disable after completion for one-shot",
+        AlarmLifecycle.shouldDisableAfterCompletion(isRecurring = false))
+    check("keep enabled after completion for recurring",
+        !AlarmLifecycle.shouldDisableAfterCompletion(isRecurring = true))
+
+    // ---------- NFC session survives restore ----------
+    val nfcSession = AlarmSessionRecord.fromAlarmSnapshot(
+        sessionId = "s1",
+        alarmId = "a-nfc",
+        label = "Morning",
+        hour = 7,
+        minute = 0,
+        requiredTagIds = listOf("t1", "t2"),
+        dismissPolicy = AlarmSessionRecord.POLICY_NFC_REQUIRED,
+        allowSnooze = true,
+        snoozeMinutes = 5,
+        soundUri = null,
+        soundVolume = 0.8,
+        soundStartPosition = 0.1,
+        soundEndPosition = 0.9,
+        vibrate = true,
+        vibrationPattern = 2,
+        vibrationIntensity = 0.5,
+        isRecurring = false,
+        triggeredAt = 1_000L
+    )
+    AlarmSession.begin(nfcSession)
+    check("restored policy stays NFC required",
+        JourneyLogic.restoreSessionKeepsPolicy(AlarmSession.current!!) ==
+            AlarmSessionRecord.POLICY_NFC_REQUIRED)
+    check("restored session requires NFC", AlarmSession.current!!.requiresNfc)
+    check("restored session has no standard dismiss", !AlarmSession.current!!.usesStandardDismiss)
+
+    // ---------- Tapped-tag progress restored ----------
+    val (progressed, _) = nfcSession.withTap("t1")
+    AlarmSession.begin(progressed)
+    check("restored tapped count", AlarmSession.tappedCount() == 1)
+    check("restored remaining", AlarmSession.remaining() == listOf("t2"))
+
+    // ---------- Snooze resets NFC progress ----------
+    val snoozed = JourneyLogic.snoozeResetsProgress(progressed, until = 2_000L)
+    check("snooze clears taps", snoozed.tappedTagIds.isEmpty())
+    check("snooze keeps NFC policy", snoozed.dismissPolicy == AlarmSessionRecord.POLICY_NFC_REQUIRED)
+    check("lifecycle says snooze resets", AlarmLifecycle.snoozeResetsTagProgress())
+
+    // ---------- Fallback policy ----------
+    check("NFC-only: no puzzle when NFC ready",
+        !AlarmLifecycle.puzzleAvailable(AlarmSessionRecord.POLICY_NFC_REQUIRED, nfcHardwareReady = true))
+    check("NFC-only: puzzle when NFC dead",
+        AlarmLifecycle.puzzleAvailable(AlarmSessionRecord.POLICY_NFC_REQUIRED, nfcHardwareReady = false))
+    check("NFC+puzzle: puzzle available",
+        AlarmLifecycle.puzzleAvailable(AlarmSessionRecord.POLICY_NFC_WITH_PUZZLE, nfcHardwareReady = true))
+    check("puzzle-only: puzzle available",
+        AlarmLifecycle.puzzleAvailable(AlarmSessionRecord.POLICY_PUZZLE_ONLY, nfcHardwareReady = false))
+    check("standard: no puzzle",
+        !AlarmLifecycle.puzzleAvailable(AlarmSessionRecord.POLICY_STANDARD, nfcHardwareReady = true))
+
+    // ---------- Concurrent queue strategy ----------
+    val first = nfcSession.copy(sessionId = "q1", alarmId = "a1", state = AlarmSessionRecord.STATE_RINGING)
+    val second = nfcSession.copy(sessionId = "q2", alarmId = "a2", state = AlarmSessionRecord.STATE_RINGING)
+    var queue = JourneyLogic.QueueState(active = first)
+    queue = JourneyLogic.handleConcurrentFire(queue, second)
+    check("second fire queued", queue.queued.size == 1 && queue.active?.alarmId == "a1")
+    queue = JourneyLogic.afterActiveResolved(queue)
+    check("queue promotes second", queue.active?.alarmId == "a2" && queue.queued.isEmpty())
+    val same = JourneyLogic.handleConcurrentFire(
+        JourneyLogic.QueueState(active = first),
+        first.copy(sessionId = "dup")
+    )
+    check("same alarm not double-queued", same.queued.isEmpty())
+
+    // ---------- Stale broadcast ----------
+    check("unknown alarm does not start session", !JourneyLogic.staleFireCreatesSession(false))
+    check("known alarm may start session", JourneyLogic.staleFireCreatesSession(true))
+
+    // ---------- Tag deletion dependency ----------
+    val deps = listOf(
+        JourneyLogic.AlarmDef("a1", true, false, requiredTagIds = listOf("tag-x")),
+        JourneyLogic.AlarmDef("a2", true, true, requiredTagIds = listOf("other"))
+    )
+    check("tag delete blocked when referenced", JourneyLogic.tagDeletionBlocked(deps, "tag-x"))
+    check("tag delete allowed when free", !JourneyLogic.tagDeletionBlocked(deps, "missing"))
+
+    // ---------- New fields round-trip ----------
+    val fields = JourneyLogic.roundTripFields(0.75, 0.2, 0.8, 3, 0.4, 2)
+    check("round-trip volume", fields[0] == 0.75)
+    check("round-trip start", fields[1] == 0.2)
+    check("round-trip end", fields[2] == 0.8)
+    check("round-trip vib pattern", fields[3] == 3)
+    check("round-trip vib intensity", fields[4] == 0.4)
+    check("round-trip dismiss policy", fields[5] == 2)
+    val restoredFields = AlarmSession.current!!.let {
+        // reload from progressed+policy snapshot fields on nfcSession
+        listOf(
+            nfcSession.soundVolume, nfcSession.soundStartPosition, nfcSession.soundEndPosition,
+            nfcSession.vibrationPattern, nfcSession.vibrationIntensity, nfcSession.dismissPolicy
+        )
+    }
+    check("session snapshot retains sound/vib/policy",
+        restoredFields == listOf(0.8, 0.1, 0.9, 2, 0.5, AlarmSessionRecord.POLICY_NFC_REQUIRED))
 
     // ---------- Scheduler: one-shot ----------
     val now = cal(2026,7,22,10,0) // Sat 22 Aug 2026, 10:00

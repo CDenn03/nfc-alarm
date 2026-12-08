@@ -44,6 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Pure-logic harness build output
+/logic-tests/test.jar
+
 # Widget Preview related
 .widget_preview/
 
