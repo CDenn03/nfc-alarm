@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Motion tokens in the 200–300ms band (inside the 400ms Doherty threshold).
+/// Motion tokens in the 200-300ms band (inside the 400ms Doherty threshold).
 abstract final class NothingMotion {
   static const quick = Duration(milliseconds: 140);
 

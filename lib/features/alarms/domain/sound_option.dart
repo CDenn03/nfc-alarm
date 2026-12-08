@@ -27,7 +27,7 @@ class SoundOption {
 enum SoundSort { nameAsc, nameDesc, kind }
 
 String soundSortLabel(SoundSort sort) => switch (sort) {
-  SoundSort.nameAsc => 'A–Z',
-  SoundSort.nameDesc => 'Z–A',
+  SoundSort.nameAsc => 'A-Z',
+  SoundSort.nameDesc => 'Z-A',
   SoundSort.kind => 'Type',
 };

@@ -45,7 +45,7 @@ abstract final class NothingTheme {
       scaffoldBackgroundColor: NothingColors.canvas,
       canvasColor: NothingColors.canvas,
       textTheme: NothingTypography.textTheme,
-      // Snappier than the platform default, which overshoots the 200–300ms
+      // Snappier than the platform default, which overshoots the 200-300ms
       // band that reads as responsive without feeling rushed.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {

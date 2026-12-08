@@ -1,5 +1,5 @@
 <!--
-  CONSOLIDATED manifest additions (Phases 1–4).
+  CONSOLIDATED manifest additions (Phases 1-4).
   Merge into android/app/src/main/AndroidManifest.xml of your flutter-created
   project: <uses-permission>/<uses-feature> go at the top level inside <manifest>;
   the <receiver>/<service>/<activity> blocks go inside <application> alongside the
