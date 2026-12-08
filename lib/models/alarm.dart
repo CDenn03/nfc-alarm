@@ -2,6 +2,46 @@ import 'dart:math';
 
 import 'recurrence.dart';
 
+/// How the ringing UI lets the user stop the alarm.
+///
+/// Wire format matches Pigeon/Kotlin `dismissPolicy` ints.
+enum DismissPolicy {
+  /// Plain dismiss button — no NFC, no puzzle.
+  standard,
+
+  /// Every required NFC tag must be tapped. No puzzle escape hatch.
+  nfcRequired,
+
+  /// NFC tags required, with an explicit math-puzzle alternate route.
+  nfcWithPuzzleFallback,
+
+  /// Math puzzle is the primary dismissal action.
+  puzzleOnly,
+}
+
+String dismissPolicyLabel(DismissPolicy policy) => switch (policy) {
+      DismissPolicy.standard => 'Dismiss button',
+      DismissPolicy.nfcRequired => 'NFC tags',
+      DismissPolicy.nfcWithPuzzleFallback => 'NFC tags + puzzle fallback',
+      DismissPolicy.puzzleOnly => 'Math puzzle',
+    };
+
+String dismissPolicyDescription(DismissPolicy policy) => switch (policy) {
+      DismissPolicy.standard => 'Stop the alarm with a single dismiss button.',
+      DismissPolicy.nfcRequired =>
+        'Every selected tag must be tapped. No puzzle fallback.',
+      DismissPolicy.nfcWithPuzzleFallback =>
+        'Tap every selected tag, or deliberately solve a math puzzle instead.',
+      DismissPolicy.puzzleOnly => 'Solve a math puzzle to stop the alarm.',
+    };
+
+DismissPolicy dismissPolicyFromCode(int code) {
+  if (code < 0 || code >= DismissPolicy.values.length) {
+    return DismissPolicy.standard;
+  }
+  return DismissPolicy.values[code];
+}
+
 /// Vibration pattern presets
 enum VibrationPattern {
   standard,
@@ -46,6 +86,7 @@ class Alarm {
     this.vibrationIntensity = 1.0,
     this.label = 'Alarm',
     this.requiredTagIds = const [],
+    this.dismissPolicy = DismissPolicy.standard,
     this.allowSnooze = true,
     this.snoozeMinutes = 5,
     this.recurrenceKind = RecurrenceKind.weekly,
@@ -71,8 +112,18 @@ class Alarm {
   final double vibrationIntensity; // 0.0 to 1.0
   final String label;
   final List<String> requiredTagIds;
+  final DismissPolicy dismissPolicy;
   final bool allowSnooze;
   final int snoozeMinutes;
+
+  bool get requiresNfc =>
+      dismissPolicy == DismissPolicy.nfcRequired ||
+      dismissPolicy == DismissPolicy.nfcWithPuzzleFallback;
+
+  bool get allowsPuzzleFallback =>
+      dismissPolicy == DismissPolicy.nfcWithPuzzleFallback;
+
+  bool get usesPuzzlePrimary => dismissPolicy == DismissPolicy.puzzleOnly;
 
   /// Recurrence rule. [repeatDays] applies to weekly and every-N-weeks.
   final RecurrenceKind recurrenceKind;
@@ -146,6 +197,7 @@ class Alarm {
     double? vibrationIntensity,
     String? label,
     List<String>? requiredTagIds,
+    DismissPolicy? dismissPolicy,
     bool? allowSnooze,
     int? snoozeMinutes,
     RecurrenceKind? recurrenceKind,
@@ -171,6 +223,7 @@ class Alarm {
       vibrationIntensity: vibrationIntensity ?? this.vibrationIntensity,
       label: label ?? this.label,
       requiredTagIds: requiredTagIds ?? this.requiredTagIds,
+      dismissPolicy: dismissPolicy ?? this.dismissPolicy,
       allowSnooze: allowSnooze ?? this.allowSnooze,
       snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
       recurrenceKind: recurrenceKind ?? this.recurrenceKind,

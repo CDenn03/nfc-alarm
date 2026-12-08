@@ -29,6 +29,9 @@ class AlarmStore(context: Context) {
 
     fun remove(id: String) = persist(getAll().filter { it.id != id })
 
+    fun alarmsRequiringTag(uuid: String): List<Alarm> =
+        getAll().filter { uuid in it.requiredTagIds }
+
     private fun persist(list: List<Alarm>) {
         val arr = JSONArray()
         list.forEach { arr.put(toJson(it)) }
@@ -43,9 +46,15 @@ class AlarmStore(context: Context) {
         put("repeatDays", JSONArray(a.repeatDays))
         put("enabled", a.enabled)
         put("soundUri", a.soundUri ?: JSONObject.NULL)
+        put("soundVolume", a.soundVolume)
+        put("soundStartPosition", a.soundStartPosition)
+        put("soundEndPosition", a.soundEndPosition)
         put("vibrate", a.vibrate)
+        put("vibrationPattern", a.vibrationPattern)
+        put("vibrationIntensity", a.vibrationIntensity)
         put("label", a.label)
         put("requiredTagIds", JSONArray(a.requiredTagIds))
+        put("dismissPolicy", a.dismissPolicy)
         put("allowSnooze", a.allowSnooze)
         put("snoozeMinutes", a.snoozeMinutes)
         put("recurrenceKind", a.recurrenceKind)
@@ -70,6 +79,11 @@ class AlarmStore(context: Context) {
         // repeatDays behaved before recurrence rules existed.
         val legacyKind = if (days.any { it }) Alarm.KIND_WEEKLY else Alarm.KIND_ONCE
         val kind = o.optInt("recurrenceKind", legacyKind)
+        val policy = if (o.has("dismissPolicy")) {
+            o.optInt("dismissPolicy", Alarm.DISMISS_STANDARD)
+        } else {
+            Alarm.legacyDismissPolicy(tags)
+        }
 
         return Alarm(
             id = o.getString("id"),
@@ -77,10 +91,20 @@ class AlarmStore(context: Context) {
             minute = o.getInt("minute"),
             repeatDays = days,
             enabled = o.optBoolean("enabled", true),
-            soundUri = if (o.isNull("soundUri")) null else o.optString("soundUri", null),
+            soundUri = if (o.isNull("soundUri")) null else o.optString("soundUri").takeIf { it.isNotEmpty() },
+            soundVolume = o.optDouble("soundVolume", 1.0).coerceIn(0.0, 1.0),
+            soundStartPosition = o.optDouble("soundStartPosition", 0.0).coerceIn(0.0, 1.0),
+            soundEndPosition = o.optDouble("soundEndPosition", 1.0).coerceIn(0.0, 1.0),
             vibrate = o.optBoolean("vibrate", true),
+            vibrationPattern = o.optInt("vibrationPattern", Alarm.VIBRATION_STANDARD)
+                .coerceIn(Alarm.VIBRATION_STANDARD, Alarm.VIBRATION_PULSE),
+            vibrationIntensity = o.optDouble("vibrationIntensity", 1.0).coerceIn(0.0, 1.0),
             label = o.optString("label", "Alarm"),
             requiredTagIds = tags,
+            dismissPolicy = when (policy) {
+                in Alarm.DISMISS_STANDARD..Alarm.DISMISS_PUZZLE_ONLY -> policy
+                else -> Alarm.legacyDismissPolicy(tags)
+            },
             allowSnooze = o.optBoolean("allowSnooze", true),
             snoozeMinutes = o.optInt("snoozeMinutes", 5),
             recurrenceKind = if (kind in Alarm.KIND_ONCE..Alarm.KIND_MONTHLY_DAY_OF_MONTH) {
@@ -101,7 +125,7 @@ class AlarmStore(context: Context) {
         const val PREFS = "near_field_store"
         const val KEY = "alarms_json"
 
-        /** 1 = original weekday-only rows, 2 = adds recurrence rules. */
-        const val SCHEMA_VERSION = 2
+        /** 1 = weekday-only, 2 = recurrence, 3 = dismiss policy + sound/vibration. */
+        const val SCHEMA_VERSION = 3
     }
 }

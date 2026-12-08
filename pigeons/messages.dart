@@ -34,6 +34,12 @@ class AlarmDto {
     required this.dayOfMonth,
     required this.anchorEpochDay,
     required this.skipDateEpochDay,
+    required this.dismissPolicy,
+    required this.soundVolume,
+    required this.soundStartPosition,
+    required this.soundEndPosition,
+    required this.vibrationPattern,
+    required this.vibrationIntensity,
     this.soundUri,
   });
 
@@ -61,7 +67,16 @@ class AlarmDto {
   /// 0 = not skipping. The alarm stays enabled and resumes afterwards.
   int skipDateEpochDay;
 
+  /// 0 standard dismiss, 1 NFC required, 2 NFC + puzzle fallback, 3 puzzle only.
+  int dismissPolicy;
+
   String? soundUri;
+  double soundVolume; // 0.0..1.0
+  double soundStartPosition; // 0.0..1.0
+  double soundEndPosition; // 0.0..1.0
+  /// 0 standard, 1 gentle, 2 urgent, 3 heartbeat, 4 crescendo, 5 pulse
+  int vibrationPattern;
+  double vibrationIntensity; // 0.0..1.0
 }
 
 class SoundSelection {
@@ -78,6 +93,13 @@ class SoundItemDto {
   int kind; // 0 alarm, 1 notification, 2 ringtone
 }
 
+/// Alarm that currently references a tag (for safe tag-deletion UX).
+class TagDependencyDto {
+  TagDependencyDto({required this.alarmId, required this.label});
+  String alarmId;
+  String label;
+}
+
 @HostApi()
 abstract class AlarmHostApi {
   List<AlarmDto> getAlarms();
@@ -90,17 +112,23 @@ abstract class AlarmHostApi {
   void skipNextOccurrence(String id);
   void clearSkipNext(String id);
 
+  /// Next scheduled wall-clock trigger for [alarm], or 0 if none/disabled.
+  int nextTriggerEpochMillis(AlarmDto alarm);
+
+  /// Alarms that currently require this NFC tag UUID.
+  List<TagDependencyDto> alarmsRequiringTag(String uuid);
+
   @async
   SoundSelection? pickAlarmSound();
   String? displayNameForUri(String uri);
 
   /// System ringtone/alarm/notification sounds. Needs no runtime permission.
   List<SoundItemDto> listSounds();
-  void previewSound(String uri);
+  void previewSound(String uri, double volume);
   void stopSoundPreview();
-  
-  /// Test vibration with the given pattern code (0=standard, 1=gentle, 2=strong, 3=heartbeat).
-  void testVibration(int patternCode);
+
+  /// Test vibration with pattern (0..5) and intensity (0..1).
+  void testVibration(int patternCode, double intensity);
   void stopVibration();
 
   bool canScheduleExactAlarms();
@@ -157,14 +185,17 @@ abstract class NfcHostApi {
   void cancelNfc();
 
   List<NfcTagDto> getTags();
-  void deleteTag(String uuid);
+
+  /// Deletes the tag only when no enabled/disabled alarm still requires it.
+  /// Returns false when dependents remain (caller should resolve them first).
+  bool deleteTag(String uuid);
   void renameTag(String uuid, String name, String? locationType);
 }
 
 // ============ Kotlin -> Flutter ============
 
 /// Notifies the foreground app of ring lifecycle so the list refreshes.
-/// state is "dismissed" | "snoozed".
+/// state is "dismissed" | "snoozed" | "completed".
 @FlutterApi()
 abstract class AlarmFlutterApi {
   void onAlarmStateChanged(String alarmId, String state);

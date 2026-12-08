@@ -70,7 +70,15 @@ data class AlarmDto (
    * 0 = not skipping. The alarm stays enabled and resumes afterwards.
    */
   val skipDateEpochDay: Long,
-  val soundUri: String? = null
+  /** 0 standard dismiss, 1 NFC required, 2 NFC + puzzle fallback, 3 puzzle only. */
+  val dismissPolicy: Long,
+  val soundUri: String? = null,
+  val soundVolume: Double,
+  val soundStartPosition: Double,
+  val soundEndPosition: Double,
+  /** 0 standard, 1 gentle, 2 urgent, 3 heartbeat, 4 crescendo, 5 pulse */
+  val vibrationPattern: Long,
+  val vibrationIntensity: Double
 )
  {
   companion object {
@@ -92,8 +100,14 @@ data class AlarmDto (
       val dayOfMonth = pigeonVar_list[14] as Long
       val anchorEpochDay = pigeonVar_list[15] as Long
       val skipDateEpochDay = pigeonVar_list[16] as Long
-      val soundUri = pigeonVar_list[17] as String?
-      return AlarmDto(id, hour, minute, repeatDays, enabled, vibrate, label, requiredTagIds, allowSnooze, snoozeMinutes, recurrenceKind, intervalWeeks, nthOfMonth, weekdayOfMonth, dayOfMonth, anchorEpochDay, skipDateEpochDay, soundUri)
+      val dismissPolicy = pigeonVar_list[17] as Long
+      val soundUri = pigeonVar_list[18] as String?
+      val soundVolume = pigeonVar_list[19] as Double
+      val soundStartPosition = pigeonVar_list[20] as Double
+      val soundEndPosition = pigeonVar_list[21] as Double
+      val vibrationPattern = pigeonVar_list[22] as Long
+      val vibrationIntensity = pigeonVar_list[23] as Double
+      return AlarmDto(id, hour, minute, repeatDays, enabled, vibrate, label, requiredTagIds, allowSnooze, snoozeMinutes, recurrenceKind, intervalWeeks, nthOfMonth, weekdayOfMonth, dayOfMonth, anchorEpochDay, skipDateEpochDay, dismissPolicy, soundUri, soundVolume, soundStartPosition, soundEndPosition, vibrationPattern, vibrationIntensity)
     }
   }
   fun toList(): List<Any?> {
@@ -115,7 +129,13 @@ data class AlarmDto (
       dayOfMonth,
       anchorEpochDay,
       skipDateEpochDay,
+      dismissPolicy,
       soundUri,
+      soundVolume,
+      soundStartPosition,
+      soundEndPosition,
+      vibrationPattern,
+      vibrationIntensity,
     )
   }
 }
@@ -165,6 +185,31 @@ data class SoundItemDto (
       uri,
       title,
       kind,
+    )
+  }
+}
+
+/**
+ * Alarm that currently references a tag (for safe tag-deletion UX).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TagDependencyDto (
+  val alarmId: String,
+  val label: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TagDependencyDto {
+      val alarmId = pigeonVar_list[0] as String
+      val label = pigeonVar_list[1] as String
+      return TagDependencyDto(alarmId, label)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      alarmId,
+      label,
     )
   }
 }
@@ -242,10 +287,15 @@ private object MessagesPigeonCodec : StandardMessageCodec() {
       }
       132.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          NfcTagDto.fromList(it)
+          TagDependencyDto.fromList(it)
         }
       }
       133.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          NfcTagDto.fromList(it)
+        }
+      }
+      134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           NfcScanResult.fromList(it)
         }
@@ -267,12 +317,16 @@ private object MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.toList())
       }
-      is NfcTagDto -> {
+      is TagDependencyDto -> {
         stream.write(132)
         writeValue(stream, value.toList())
       }
-      is NfcScanResult -> {
+      is NfcTagDto -> {
         stream.write(133)
+        writeValue(stream, value.toList())
+      }
+      is NfcScanResult -> {
+        stream.write(134)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -293,14 +347,18 @@ interface AlarmHostApi {
    */
   fun skipNextOccurrence(id: String)
   fun clearSkipNext(id: String)
+  /** Next scheduled wall-clock trigger for [alarm], or 0 if none/disabled. */
+  fun nextTriggerEpochMillis(alarm: AlarmDto): Long
+  /** Alarms that currently require this NFC tag UUID. */
+  fun alarmsRequiringTag(uuid: String): List<TagDependencyDto>
   fun pickAlarmSound(callback: (Result<SoundSelection?>) -> Unit)
   fun displayNameForUri(uri: String): String?
   /** System ringtone/alarm/notification sounds. Needs no runtime permission. */
   fun listSounds(): List<SoundItemDto>
-  fun previewSound(uri: String)
+  fun previewSound(uri: String, volume: Double)
   fun stopSoundPreview()
-  /** Test vibration with the given pattern code (0=standard, 1=gentle, 2=strong, 3=heartbeat). */
-  fun testVibration(patternCode: Long)
+  /** Test vibration with pattern (0..5) and intensity (0..1). */
+  fun testVibration(patternCode: Long, intensity: Double)
   fun stopVibration()
   fun canScheduleExactAlarms(): Boolean
   fun canUseFullScreenIntent(): Boolean
@@ -426,6 +484,40 @@ interface AlarmHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.near_field.AlarmHostApi.nextTriggerEpochMillis$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val alarmArg = args[0] as AlarmDto
+            val wrapped: List<Any?> = try {
+              listOf(api.nextTriggerEpochMillis(alarmArg))
+            } catch (exception: Throwable) {
+              wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.near_field.AlarmHostApi.alarmsRequiringTag$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val uuidArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.alarmsRequiringTag(uuidArg))
+            } catch (exception: Throwable) {
+              wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.near_field.AlarmHostApi.pickAlarmSound$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
@@ -481,8 +573,9 @@ interface AlarmHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val uriArg = args[0] as String
+            val volumeArg = args[1] as Double
             val wrapped: List<Any?> = try {
-              api.previewSound(uriArg)
+              api.previewSound(uriArg, volumeArg)
               listOf(null)
             } catch (exception: Throwable) {
               wrapError(exception)
@@ -515,8 +608,9 @@ interface AlarmHostApi {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val patternCodeArg = args[0] as Long
+            val intensityArg = args[1] as Double
             val wrapped: List<Any?> = try {
-              api.testVibration(patternCodeArg)
+              api.testVibration(patternCodeArg, intensityArg)
               listOf(null)
             } catch (exception: Throwable) {
               wrapError(exception)
@@ -667,7 +761,11 @@ interface NfcHostApi {
   fun beginTagScan(callback: (Result<NfcScanResult>) -> Unit)
   fun cancelNfc()
   fun getTags(): List<NfcTagDto>
-  fun deleteTag(uuid: String)
+  /**
+   * Deletes the tag only when no enabled/disabled alarm still requires it.
+   * Returns false when dependents remain (caller should resolve them first).
+   */
+  fun deleteTag(uuid: String): Boolean
   fun renameTag(uuid: String, name: String, locationType: String?)
 
   companion object {
@@ -787,8 +885,7 @@ interface NfcHostApi {
             val args = message as List<Any?>
             val uuidArg = args[0] as String
             val wrapped: List<Any?> = try {
-              api.deleteTag(uuidArg)
-              listOf(null)
+              listOf(api.deleteTag(uuidArg))
             } catch (exception: Throwable) {
               wrapError(exception)
             }
@@ -823,7 +920,7 @@ interface NfcHostApi {
 }
 /**
  * Notifies the foreground app of ring lifecycle so the list refreshes.
- * state is "dismissed" | "snoozed".
+ * state is "dismissed" | "snoozed" | "completed".
  *
  * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
  */

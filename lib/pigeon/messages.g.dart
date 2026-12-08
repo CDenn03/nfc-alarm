@@ -44,7 +44,13 @@ class AlarmDto {
     required this.dayOfMonth,
     required this.anchorEpochDay,
     required this.skipDateEpochDay,
+    required this.dismissPolicy,
     this.soundUri,
+    required this.soundVolume,
+    required this.soundStartPosition,
+    required this.soundEndPosition,
+    required this.vibrationPattern,
+    required this.vibrationIntensity,
   });
 
   String id;
@@ -83,7 +89,21 @@ class AlarmDto {
   /// 0 = not skipping. The alarm stays enabled and resumes afterwards.
   int skipDateEpochDay;
 
+  /// 0 standard dismiss, 1 NFC required, 2 NFC + puzzle fallback, 3 puzzle only.
+  int dismissPolicy;
+
   String? soundUri;
+
+  double soundVolume;
+
+  double soundStartPosition;
+
+  double soundEndPosition;
+
+  /// 0 standard, 1 gentle, 2 urgent, 3 heartbeat, 4 crescendo, 5 pulse
+  int vibrationPattern;
+
+  double vibrationIntensity;
 
   Object encode() {
     return <Object?>[
@@ -104,7 +124,13 @@ class AlarmDto {
       dayOfMonth,
       anchorEpochDay,
       skipDateEpochDay,
+      dismissPolicy,
       soundUri,
+      soundVolume,
+      soundStartPosition,
+      soundEndPosition,
+      vibrationPattern,
+      vibrationIntensity,
     ];
   }
 
@@ -128,7 +154,13 @@ class AlarmDto {
       dayOfMonth: result[14]! as int,
       anchorEpochDay: result[15]! as int,
       skipDateEpochDay: result[16]! as int,
-      soundUri: result[17] as String?,
+      dismissPolicy: result[17]! as int,
+      soundUri: result[18] as String?,
+      soundVolume: result[19]! as double,
+      soundStartPosition: result[20]! as double,
+      soundEndPosition: result[21]! as double,
+      vibrationPattern: result[22]! as int,
+      vibrationIntensity: result[23]! as double,
     );
   }
 }
@@ -187,6 +219,33 @@ class SoundItemDto {
       uri: result[0]! as String,
       title: result[1]! as String,
       kind: result[2]! as int,
+    );
+  }
+}
+
+/// Alarm that currently references a tag (for safe tag-deletion UX).
+class TagDependencyDto {
+  TagDependencyDto({
+    required this.alarmId,
+    required this.label,
+  });
+
+  String alarmId;
+
+  String label;
+
+  Object encode() {
+    return <Object?>[
+      alarmId,
+      label,
+    ];
+  }
+
+  static TagDependencyDto decode(Object result) {
+    result as List<Object?>;
+    return TagDependencyDto(
+      alarmId: result[0]! as String,
+      label: result[1]! as String,
     );
   }
 }
@@ -280,11 +339,14 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is SoundItemDto) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
-    }    else if (value is NfcTagDto) {
+    }    else if (value is TagDependencyDto) {
       buffer.putUint8(132);
       writeValue(buffer, value.encode());
-    }    else if (value is NfcScanResult) {
+    }    else if (value is NfcTagDto) {
       buffer.putUint8(133);
+      writeValue(buffer, value.encode());
+    }    else if (value is NfcScanResult) {
+      buffer.putUint8(134);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -301,8 +363,10 @@ class _PigeonCodec extends StandardMessageCodec {
       case 131: 
         return SoundItemDto.decode(readValue(buffer)!);
       case 132: 
-        return NfcTagDto.decode(readValue(buffer)!);
+        return TagDependencyDto.decode(readValue(buffer)!);
       case 133: 
+        return NfcTagDto.decode(readValue(buffer)!);
+      case 134: 
         return NfcScanResult.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -462,6 +526,62 @@ class AlarmHostApi {
     }
   }
 
+  /// Next scheduled wall-clock trigger for [alarm], or 0 if none/disabled.
+  Future<int> nextTriggerEpochMillis(AlarmDto alarm) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.near_field.AlarmHostApi.nextTriggerEpochMillis$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_channel.send(<Object?>[alarm]) as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else if (pigeonVar_replyList[0] == null) {
+      throw PlatformException(
+        code: 'null-error',
+        message: 'Host platform returned null value for non-null return value.',
+      );
+    } else {
+      return (pigeonVar_replyList[0] as int?)!;
+    }
+  }
+
+  /// Alarms that currently require this NFC tag UUID.
+  Future<List<TagDependencyDto?>> alarmsRequiringTag(String uuid) async {
+    final String pigeonVar_channelName = 'dev.flutter.pigeon.near_field.AlarmHostApi.alarmsRequiringTag$pigeonVar_messageChannelSuffix';
+    final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final List<Object?>? pigeonVar_replyList =
+        await pigeonVar_channel.send(<Object?>[uuid]) as List<Object?>?;
+    if (pigeonVar_replyList == null) {
+      throw _createConnectionError(pigeonVar_channelName);
+    } else if (pigeonVar_replyList.length > 1) {
+      throw PlatformException(
+        code: pigeonVar_replyList[0]! as String,
+        message: pigeonVar_replyList[1] as String?,
+        details: pigeonVar_replyList[2],
+      );
+    } else if (pigeonVar_replyList[0] == null) {
+      throw PlatformException(
+        code: 'null-error',
+        message: 'Host platform returned null value for non-null return value.',
+      );
+    } else {
+      return (pigeonVar_replyList[0] as List<Object?>?)!.cast<TagDependencyDto?>();
+    }
+  }
+
   Future<SoundSelection?> pickAlarmSound() async {
     final String pigeonVar_channelName = 'dev.flutter.pigeon.near_field.AlarmHostApi.pickAlarmSound$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -534,7 +654,7 @@ class AlarmHostApi {
     }
   }
 
-  Future<void> previewSound(String uri) async {
+  Future<void> previewSound(String uri, double volume) async {
     final String pigeonVar_channelName = 'dev.flutter.pigeon.near_field.AlarmHostApi.previewSound$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -542,7 +662,7 @@ class AlarmHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final List<Object?>? pigeonVar_replyList =
-        await pigeonVar_channel.send(<Object?>[uri]) as List<Object?>?;
+        await pigeonVar_channel.send(<Object?>[uri, volume]) as List<Object?>?;
     if (pigeonVar_replyList == null) {
       throw _createConnectionError(pigeonVar_channelName);
     } else if (pigeonVar_replyList.length > 1) {
@@ -578,8 +698,8 @@ class AlarmHostApi {
     }
   }
 
-  /// Test vibration with the given pattern code (0=standard, 1=gentle, 2=strong, 3=heartbeat).
-  Future<void> testVibration(int patternCode) async {
+  /// Test vibration with pattern (0..5) and intensity (0..1).
+  Future<void> testVibration(int patternCode, double intensity) async {
     final String pigeonVar_channelName = 'dev.flutter.pigeon.near_field.AlarmHostApi.testVibration$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -587,7 +707,7 @@ class AlarmHostApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final List<Object?>? pigeonVar_replyList =
-        await pigeonVar_channel.send(<Object?>[patternCode]) as List<Object?>?;
+        await pigeonVar_channel.send(<Object?>[patternCode, intensity]) as List<Object?>?;
     if (pigeonVar_replyList == null) {
       throw _createConnectionError(pigeonVar_channelName);
     } else if (pigeonVar_replyList.length > 1) {
@@ -963,7 +1083,9 @@ class NfcHostApi {
     }
   }
 
-  Future<void> deleteTag(String uuid) async {
+  /// Deletes the tag only when no enabled/disabled alarm still requires it.
+  /// Returns false when dependents remain (caller should resolve them first).
+  Future<bool> deleteTag(String uuid) async {
     final String pigeonVar_channelName = 'dev.flutter.pigeon.near_field.NfcHostApi.deleteTag$pigeonVar_messageChannelSuffix';
     final BasicMessageChannel<Object?> pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -980,8 +1102,13 @@ class NfcHostApi {
         message: pigeonVar_replyList[1] as String?,
         details: pigeonVar_replyList[2],
       );
+    } else if (pigeonVar_replyList[0] == null) {
+      throw PlatformException(
+        code: 'null-error',
+        message: 'Host platform returned null value for non-null return value.',
+      );
     } else {
-      return;
+      return (pigeonVar_replyList[0] as bool?)!;
     }
   }
 
@@ -1009,7 +1136,7 @@ class NfcHostApi {
 }
 
 /// Notifies the foreground app of ring lifecycle so the list refreshes.
-/// state is "dismissed" | "snoozed".
+/// state is "dismissed" | "snoozed" | "completed".
 abstract class AlarmFlutterApi {
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
