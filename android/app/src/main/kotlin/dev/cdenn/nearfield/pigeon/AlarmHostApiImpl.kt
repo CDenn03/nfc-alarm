@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.provider.Settings
 import dev.cdenn.nearfield.core.AlarmScheduler
+import dev.cdenn.nearfield.core.AlarmSessionRecord
 import dev.cdenn.nearfield.core.VibrationTester
 import dev.cdenn.nearfield.data.AlarmSessionStore
 import dev.cdenn.nearfield.data.AlarmStore
@@ -31,12 +32,25 @@ class AlarmHostApiImpl(
     override fun getAlarms(): List<AlarmDto> = store.getAll().map { it.toDto() }
 
     override fun upsertAlarm(alarm: AlarmDto) {
-        val model = alarm.toModel()
+        val model = alarm.toModel().requireValidRecurrence()
+        val previous = store.get(model.id)
         // Editing must cancel any pending snooze for this alarm safely.
         scheduler.cancelSnooze(model.id)
+        if (sessions.getByAlarmId(model.id).any { it.state == AlarmSessionRecord.STATE_RINGING }) {
+            throw IllegalStateException("Cannot edit an alarm while it is ringing")
+        }
         sessions.clearAlarmSessions(model.id)
         store.put(model)
-        scheduler.schedule(model)
+        if (model.enabled) {
+            if (!scheduler.schedule(model)) {
+                if (previous != null) store.put(previous) else store.remove(model.id)
+                throw SecurityException(
+                    "Exact alarm permission is required before this alarm can be scheduled"
+                )
+            }
+        } else {
+            scheduler.cancel(model.id)
+        }
     }
 
     override fun deleteAlarm(id: String) {
@@ -52,13 +66,19 @@ class AlarmHostApiImpl(
             enabled = enabled,
             skipDateEpochDay = if (enabled) 0L else existing.skipDateEpochDay
         )
-        store.put(updated)
         if (!enabled) {
+            store.put(updated)
             scheduler.cancelAll(id)
             sessions.clearAlarmSessions(id)
-        } else {
-            scheduler.cancelSnooze(id)
-            scheduler.schedule(updated)
+            return
+        }
+        scheduler.cancelSnooze(id)
+        store.put(updated)
+        if (!scheduler.schedule(updated)) {
+            store.put(existing)
+            throw SecurityException(
+                "Exact alarm permission is required before this alarm can be scheduled"
+            )
         }
     }
 
@@ -102,9 +122,16 @@ class AlarmHostApiImpl(
         SoundItemDto(uri = it.uri, title = it.title, kind = it.kind.toLong())
     }
 
-    override fun previewSound(uri: String, volume: Double) = sounds.preview(uri, volume)
+    override fun previewSound(
+        uri: String,
+        volume: Double,
+        startPosition: Double,
+        endPosition: Double
+    ) = sounds.preview(uri, volume, startPosition, endPosition)
 
     override fun setPreviewVolume(volume: Double) = sounds.setPreviewVolume(volume)
+
+    override fun previewPlaybackFraction(): Double = sounds.previewPlaybackFraction()
 
     override fun stopSoundPreview() = sounds.stopPreview()
 
@@ -185,6 +212,15 @@ class AlarmHostApiImpl(
         anchorEpochDay = anchorEpochDay,
         skipDateEpochDay = skipDateEpochDay
     )
+
+    private fun Alarm.requireValidRecurrence(): Alarm {
+        val needsWeekday =
+            recurrenceKind == Alarm.KIND_WEEKLY || recurrenceKind == Alarm.KIND_EVERY_N_WEEKS
+        if (needsWeekday && repeatDays.none { it }) {
+            throw IllegalArgumentException("Select at least one weekday for this repeat rule")
+        }
+        return this
+    }
 
     private fun Alarm.toDto() = AlarmDto(
         id = id,

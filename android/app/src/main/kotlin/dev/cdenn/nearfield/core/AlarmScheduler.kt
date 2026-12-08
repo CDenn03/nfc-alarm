@@ -21,17 +21,28 @@ class AlarmScheduler(context: Context) {
     fun canScheduleExact(): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alarmManager.canScheduleExactAlarms() else true
 
-    fun schedule(alarm: Alarm, minLeadMillis: Long = 0L) {
+    /** @return false when exact-alarm access is denied or setAlarmClock throws. */
+    fun schedule(alarm: Alarm, minLeadMillis: Long = 0L): Boolean {
         if (!alarm.enabled) {
             cancel(alarm.id)
-            return
+            return true
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !canScheduleExact()) {
+            cancel(alarm.id)
+            return false
         }
         val triggerAt = nextTriggerMillis(alarm, minLeadMillis = minLeadMillis) ?: run {
             cancel(alarm.id)
-            return
+            return true
         }
-        val info = AlarmManager.AlarmClockInfo(triggerAt, showPendingIntent(alarm.id))
-        alarmManager.setAlarmClock(info, firePendingIntent(alarm.id))
+        return try {
+            val info = AlarmManager.AlarmClockInfo(triggerAt, showPendingIntent(alarm.id))
+            alarmManager.setAlarmClock(info, firePendingIntent(alarm.id))
+            true
+        } catch (_: SecurityException) {
+            cancel(alarm.id)
+            false
+        }
     }
 
     fun cancel(alarmId: String) {
@@ -80,28 +91,33 @@ class AlarmScheduler(context: Context) {
         }
     }
 
-    private fun isSkipped(alarm: Alarm, candidate: Calendar): Boolean =
-        isSkipped(alarm, localDateOf(candidate))
-
     private fun isSkipped(alarm: Alarm, date: LocalDate): Boolean =
         alarm.skipDateEpochDay > 0L && date.toEpochDay() == alarm.skipDateEpochDay
 
     private fun nextOnce(alarm: Alarm, base: Calendar, threshold: Long): Long {
-        var candidate = base.clone() as Calendar
-        if (candidate.timeInMillis <= threshold) candidate = plusDays(candidate, 1)
-        if (isSkipped(alarm, candidate)) candidate = plusDays(candidate, 1)
-        return candidate.timeInMillis
+        var date = localDateOf(base)
+        var candidate = atLocalTime(date, alarm.hour, alarm.minute)
+        if (candidate <= threshold) {
+            date = date.plusDays(1)
+            candidate = atLocalTime(date, alarm.hour, alarm.minute)
+        }
+        if (isSkipped(alarm, date)) {
+            date = date.plusDays(1)
+            candidate = atLocalTime(date, alarm.hour, alarm.minute)
+        }
+        return candidate
     }
 
     private fun nextWeekly(alarm: Alarm, base: Calendar, threshold: Long): Long? {
         if (!alarm.repeatDays.any { it }) return nextOnce(alarm, base, threshold)
+        var date = localDateOf(base)
         // One extra week of headroom so a skipped day can roll to the next match.
-        for (offset in 0..14) {
-            val candidate = plusDays(base, offset)
-            if (candidate.timeInMillis <= threshold) continue
-            if (!alarm.repeatDays[mondayFirstIndex(candidate)]) continue
-            if (isSkipped(alarm, candidate)) continue
-            return candidate.timeInMillis
+        repeat(15) {
+            if (alarm.repeatDays[mondayFirstIndex(date)] && !isSkipped(alarm, date)) {
+                val candidate = atLocalTime(date, alarm.hour, alarm.minute)
+                if (candidate > threshold) return candidate
+            }
+            date = date.plusDays(1)
         }
         return null
     }
@@ -117,14 +133,17 @@ class AlarmScheduler(context: Context) {
             else localDateOf(base)
         val anchorWeek = mondayEpochDay(anchorDate)
 
+        var date = localDateOf(base)
         val horizon = interval * 7 * 2 + 7
-        for (offset in 0..horizon) {
-            val candidate = plusDays(base, offset)
-            if (candidate.timeInMillis <= threshold) continue
-            if (!alarm.repeatDays[mondayFirstIndex(candidate)]) continue
-            if (isSkipped(alarm, candidate)) continue
-            val weeksApart = (mondayEpochDay(localDateOf(candidate)) - anchorWeek) / 7
-            if (Math.floorMod(weeksApart, interval.toLong()) == 0L) return candidate.timeInMillis
+        repeat(horizon + 1) {
+            if (alarm.repeatDays[mondayFirstIndex(date)] && !isSkipped(alarm, date)) {
+                val weeksApart = (mondayEpochDay(date) - anchorWeek) / 7
+                if (Math.floorMod(weeksApart, interval.toLong()) == 0L) {
+                    val candidate = atLocalTime(date, alarm.hour, alarm.minute)
+                    if (candidate > threshold) return candidate
+                }
+            }
+            date = date.plusDays(1)
         }
         return null
     }
@@ -177,9 +196,6 @@ class AlarmScheduler(context: Context) {
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 
-    private fun plusDays(base: Calendar, days: Int): Calendar =
-        (base.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, days) }
-
     private fun localDateOf(cal: Calendar): LocalDate = LocalDate.of(
         cal.get(Calendar.YEAR),
         cal.get(Calendar.MONTH) + 1,
@@ -189,8 +205,8 @@ class AlarmScheduler(context: Context) {
     private fun mondayEpochDay(date: LocalDate): Long =
         date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toEpochDay()
 
-    private fun mondayFirstIndex(cal: Calendar): Int =
-        (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
+    private fun mondayFirstIndex(date: LocalDate): Int =
+        date.dayOfWeek.value - 1
 
     private fun firePendingIntent(alarmId: String, snooze: Boolean = false): PendingIntent {
         val intent = Intent(appContext, AlarmReceiver::class.java).apply {
