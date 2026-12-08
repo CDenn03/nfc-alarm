@@ -9,6 +9,7 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import dev.cdenn.nearfield.core.AlarmScheduler
 import dev.cdenn.nearfield.core.VibrationTester
+import dev.cdenn.nearfield.data.AlarmSessionStore
 import dev.cdenn.nearfield.data.AlarmStore
 import dev.cdenn.nearfield.data.SoundLibrary
 import dev.cdenn.nearfield.model.Alarm
@@ -22,6 +23,7 @@ class AlarmHostApiImpl(
 ) : AlarmHostApi {
 
     private val store = AlarmStore(context)
+    private val sessions = AlarmSessionStore(context)
     private val scheduler = AlarmScheduler(context)
     private val sounds = SoundLibrary(context)
     private val vibrator = VibrationTester(context)
@@ -30,12 +32,16 @@ class AlarmHostApiImpl(
 
     override fun upsertAlarm(alarm: AlarmDto) {
         val model = alarm.toModel()
+        // Editing must cancel any pending snooze for this alarm safely.
+        scheduler.cancelSnooze(model.id)
+        sessions.clearAlarmSessions(model.id)
         store.put(model)
         scheduler.schedule(model)
     }
 
     override fun deleteAlarm(id: String) {
-        scheduler.cancel(id)
+        scheduler.cancelAll(id)
+        sessions.clearAlarmSessions(id)
         store.remove(id)
     }
 
@@ -47,12 +53,17 @@ class AlarmHostApiImpl(
             skipDateEpochDay = if (enabled) 0L else existing.skipDateEpochDay
         )
         store.put(updated)
-        scheduler.schedule(updated)
+        if (!enabled) {
+            scheduler.cancelAll(id)
+            sessions.clearAlarmSessions(id)
+        } else {
+            scheduler.cancelSnooze(id)
+            scheduler.schedule(updated)
+        }
     }
 
     override fun skipNextOccurrence(id: String) {
         val alarm = store.get(id) ?: return
-        // The scheduler owns the schedule math, so ask it which date to skip.
         val nextTrigger = scheduler.nextTriggerMillis(alarm) ?: return
         val date = Calendar.getInstance().apply { timeInMillis = nextTrigger }
         val epochDay = LocalDate.of(
@@ -72,6 +83,17 @@ class AlarmHostApiImpl(
         scheduler.schedule(updated)
     }
 
+    override fun nextTriggerEpochMillis(alarm: AlarmDto): Long {
+        val model = alarm.toModel()
+        if (!model.enabled) return 0L
+        return scheduler.nextTriggerMillis(model) ?: 0L
+    }
+
+    override fun alarmsRequiringTag(uuid: String): List<TagDependencyDto> =
+        store.alarmsRequiringTag(uuid).map {
+            TagDependencyDto(alarmId = it.id, label = it.label)
+        }
+
     override fun pickAlarmSound(callback: (Result<SoundSelection?>) -> Unit) = launchSoundPicker(callback)
 
     override fun displayNameForUri(uri: String): String? = queryDisplayName(Uri.parse(uri))
@@ -80,12 +102,13 @@ class AlarmHostApiImpl(
         SoundItemDto(uri = it.uri, title = it.title, kind = it.kind.toLong())
     }
 
-    override fun previewSound(uri: String) = sounds.preview(uri)
+    override fun previewSound(uri: String, volume: Double) = sounds.preview(uri, volume)
 
     override fun stopSoundPreview() = sounds.stopPreview()
-    
-    override fun testVibration(patternCode: Long) = vibrator.test(patternCode.toInt())
-    
+
+    override fun testVibration(patternCode: Long, intensity: Double) =
+        vibrator.test(patternCode.toInt(), intensity)
+
     override fun stopVibration() = vibrator.stop()
 
     override fun canScheduleExactAlarms(): Boolean = scheduler.canScheduleExact()
@@ -139,9 +162,17 @@ class AlarmHostApiImpl(
         repeatDays = repeatDays.filterNotNull(),
         enabled = enabled,
         soundUri = soundUri,
+        soundVolume = soundVolume.coerceIn(0.0, 1.0),
+        soundStartPosition = soundStartPosition.coerceIn(0.0, 1.0),
+        soundEndPosition = soundEndPosition.coerceIn(0.0, 1.0),
         vibrate = vibrate,
+        vibrationPattern = vibrationPattern.toInt()
+            .coerceIn(Alarm.VIBRATION_STANDARD, Alarm.VIBRATION_PULSE),
+        vibrationIntensity = vibrationIntensity.coerceIn(0.0, 1.0),
         label = label,
         requiredTagIds = requiredTagIds.filterNotNull(),
+        dismissPolicy = dismissPolicy.toInt()
+            .coerceIn(Alarm.DISMISS_STANDARD, Alarm.DISMISS_PUZZLE_ONLY),
         allowSnooze = allowSnooze,
         snoozeMinutes = snoozeMinutes.toInt(),
         recurrenceKind = recurrenceKind.toInt(),
@@ -171,6 +202,12 @@ class AlarmHostApiImpl(
         dayOfMonth = dayOfMonth.toLong(),
         anchorEpochDay = anchorEpochDay,
         skipDateEpochDay = skipDateEpochDay,
+        dismissPolicy = dismissPolicy.toLong(),
+        soundVolume = soundVolume,
+        soundStartPosition = soundStartPosition,
+        soundEndPosition = soundEndPosition,
+        vibrationPattern = vibrationPattern.toLong(),
+        vibrationIntensity = vibrationIntensity,
         soundUri = soundUri
     )
 }

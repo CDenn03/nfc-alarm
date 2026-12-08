@@ -13,7 +13,9 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import dev.cdenn.nearfield.R
+import dev.cdenn.nearfield.data.AlarmSessionStore
 import dev.cdenn.nearfield.data.AlarmStore
+import dev.cdenn.nearfield.model.Alarm
 import dev.cdenn.nearfield.pigeon.AlarmBridge
 
 class AlarmService : Service() {
@@ -21,7 +23,11 @@ class AlarmService : Service() {
     private lateinit var wakeLock: PowerManager.WakeLock
     private var audio: AlarmAudioPlayer? = null
     private var vibrator: AlarmVibrator? = null
-    private var currentAlarmId: String? = null
+    private var currentSessionId: String? = null
+
+    private val sessionStore by lazy { AlarmSessionStore(this) }
+    private val alarmStore by lazy { AlarmStore(this) }
+    private val scheduler by lazy { AlarmScheduler(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -33,64 +39,209 @@ class AlarmService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             AlarmConstants.ACTION_ALARM_FIRE ->
-                startAlarm(intent.getStringExtra(AlarmConstants.EXTRA_ALARM_ID))
-            AlarmConstants.ACTION_DISMISS -> dismiss()
+                handleFire(
+                    alarmId = intent.getStringExtra(AlarmConstants.EXTRA_ALARM_ID),
+                    isSnoozeFire = intent.getBooleanExtra(AlarmConstants.EXTRA_IS_SNOOZE_FIRE, false),
+                    existingSessionId = intent.getStringExtra(AlarmConstants.EXTRA_SESSION_ID)
+                )
+            AlarmConstants.ACTION_OPEN_ALARM ->
+                reopen(
+                    alarmId = intent.getStringExtra(AlarmConstants.EXTRA_ALARM_ID),
+                    sessionId = intent.getStringExtra(AlarmConstants.EXTRA_SESSION_ID)
+                )
+            AlarmConstants.ACTION_DISMISS ->
+                dismiss(
+                    method = intent.getStringExtra(AlarmConstants.EXTRA_COMPLETION_METHOD)
+                        ?: AlarmSessionRecord.COMPLETION_DISMISS
+                )
             AlarmConstants.ACTION_SNOOZE -> snooze()
-            else -> if (currentAlarmId == null) stopSelf()
+            else -> if (currentSessionId == null && sessionStore.getActive() == null) stopSelf()
         }
         return START_REDELIVER_INTENT
     }
 
-    private fun startAlarm(alarmId: String?) {
+    private fun handleFire(alarmId: String?, isSnoozeFire: Boolean, existingSessionId: String?) {
         if (alarmId == null) {
             stopSelf(); return
         }
-        currentAlarmId = alarmId
-        val alarm = AlarmStore(this).get(alarmId)
+        val alarm = alarmStore.get(alarmId)
+        if (alarm == null) {
+            scheduler.cancelAll(alarmId)
+            stopSelf()
+            return
+        }
 
-        AlarmSession.begin(alarmId, alarm?.requiredTagIds ?: emptyList())
+        val active = sessionStore.getActive()
+        if (active != null &&
+            active.state == AlarmSessionRecord.STATE_RINGING &&
+            AlarmLifecycle.shouldQueueIncomingFire(true, alarmId, active.alarmId)
+        ) {
+            sessionStore.enqueueFire(alarm)
+            // Queueing still consumes this occurrence for one-shot alarms.
+            if (!alarm.isRecurring && alarm.enabled) {
+                alarmStore.put(alarm.copy(enabled = false))
+                scheduler.cancel(alarm.id)
+            }
+            return
+        }
+
+        val session = resolveSessionForFire(alarm, isSnoozeFire, existingSessionId)
+
+        // One-time alarms: disable the definition as soon as this occurrence
+        // starts so reboot / timezone reschedule cannot re-arm it. The durable
+        // session (and snooze PI) continue to own the active occurrence.
+        if (!isSnoozeFire && !alarm.isRecurring && alarm.enabled) {
+            alarmStore.put(alarm.copy(enabled = false))
+            scheduler.cancel(alarm.id)
+        }
+
+        ring(session, alarm)
+    }
+
+    private fun resolveSessionForFire(
+        alarm: Alarm,
+        isSnoozeFire: Boolean,
+        existingSessionId: String?
+    ): AlarmSessionRecord {
+        if (existingSessionId != null) {
+            val existing = sessionStore.getSession(existingSessionId)
+            if (existing != null) {
+                return sessionStore.activate(existing.withResumeRinging(System.currentTimeMillis()))
+            }
+        }
+        if (isSnoozeFire) {
+            val snoozed = sessionStore.getByAlarmId(alarm.id)
+                .firstOrNull { it.state == AlarmSessionRecord.STATE_SNOOZED }
+            if (snoozed != null) {
+                return sessionStore.activate(snoozed.withResumeRinging(System.currentTimeMillis()))
+            }
+        }
+        return sessionStore.createRingingSession(alarm)
+    }
+
+    private fun reopen(alarmId: String?, sessionId: String?) {
+        val session = when {
+            sessionId != null -> sessionStore.getSession(sessionId)
+            alarmId != null -> sessionStore.getByAlarmId(alarmId)
+                .firstOrNull { it.state == AlarmSessionRecord.STATE_RINGING }
+            else -> sessionStore.restoreActiveIntoMemory()
+        }
+
+        if (session == null || session.state != AlarmSessionRecord.STATE_RINGING) {
+            if (currentSessionId == null) stopSelf()
+            return
+        }
+        val activated = sessionStore.activate(session)
+        ring(activated, alarmStore.get(activated.alarmId))
+    }
+
+    private fun ring(session: AlarmSessionRecord, alarm: Alarm?) {
+        currentSessionId = session.sessionId
+        AlarmSession.begin(session)
 
         if (!wakeLock.isHeld) wakeLock.acquire(AlarmConstants.WAKELOCK_TIMEOUT_MS)
-        startInForeground(alarm?.label ?: "Alarm", alarmId)
+        startInForeground(session)
 
-        audio = AlarmAudioPlayer(this).also { it.start(alarm?.soundUri, AlarmConstants.CRESCENDO_SECONDS) }
-        if (alarm?.vibrate != false) vibrator = AlarmVibrator(this).also { it.start() }
+        audio?.stop()
+        audio = AlarmAudioPlayer(this).also {
+            it.start(
+                soundUri = session.soundUri ?: alarm?.soundUri,
+                crescendoSeconds = AlarmConstants.CRESCENDO_SECONDS,
+                volume = session.soundVolume,
+                startPosition = session.soundStartPosition,
+                endPosition = session.soundEndPosition
+            )
+        }
+        vibrator?.stop()
+        if (session.vibrate) {
+            vibrator = AlarmVibrator(this).also {
+                it.start(session.vibrationPattern, session.vibrationIntensity)
+            }
+        } else {
+            vibrator = null
+        }
 
         startActivity(
             Intent(this, AlarmActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(AlarmConstants.EXTRA_ALARM_ID, alarmId)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(AlarmConstants.EXTRA_ALARM_ID, session.alarmId)
+                .putExtra(AlarmConstants.EXTRA_SESSION_ID, session.sessionId)
         )
     }
 
-    private fun dismiss() {
-        val id = currentAlarmId
-        teardown()
-        AlarmBridge.flutterApi?.onAlarmStateChanged(id ?: return, "dismissed") { }
+    private fun dismiss(method: String) {
+        val session = sessionStore.getActive() ?: AlarmSession.current
+        if (session == null) {
+            teardownMediaOnly()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
+
+        val completed = session.withCompleted(System.currentTimeMillis(), method)
+            .copy(state = AlarmSessionRecord.STATE_COMPLETED)
+        sessionStore.markCompleted(completed)
+
+        if (AlarmLifecycle.shouldDisableAfterCompletion(session.isRecurring)) {
+            alarmStore.get(session.alarmId)?.let { alarm ->
+                alarmStore.put(alarm.copy(enabled = false))
+                scheduler.cancelAll(alarm.id)
+            }
+        } else {
+            scheduler.cancelSnooze(session.alarmId)
+        }
+
+        teardownMediaOnly()
+        AlarmBridge.flutterApi?.onAlarmStateChanged(
+            session.alarmId,
+            if (session.isRecurring) "dismissed" else "completed"
+        ) { }
+
+        advanceQueueOrStop()
     }
 
     private fun snooze() {
-        val id = currentAlarmId
-        if (id != null) {
-            val minutes = AlarmStore(this).get(id)?.snoozeMinutes ?: 5
-            AlarmScheduler(this).scheduleSnooze(id, minutes)
+        val session = sessionStore.getActive() ?: AlarmSession.current
+        if (session == null || !session.allowSnooze) {
+            dismiss(AlarmSessionRecord.COMPLETION_DISMISS)
+            return
         }
-        teardown()
-        AlarmBridge.flutterApi?.onAlarmStateChanged(id ?: return, "snoozed") { }
+
+        val minutes = session.snoozeMinutes.coerceAtLeast(1)
+        val until = scheduler.scheduleSnooze(session.alarmId, minutes)
+        val snoozed = session.withSnooze(System.currentTimeMillis(), until)
+            .copy(
+                completionMethod = AlarmSessionRecord.COMPLETION_SNOOZE,
+                completedAt = System.currentTimeMillis()
+            )
+        sessionStore.markSnoozed(snoozed)
+
+        teardownMediaOnly()
+        AlarmBridge.flutterApi?.onAlarmStateChanged(session.alarmId, "snoozed") { }
+
+        advanceQueueOrStop()
     }
 
-    private fun teardown() {
+    private fun advanceQueueOrStop() {
+        val next = sessionStore.promoteNextQueued()
+        if (next != null) {
+            ring(next, alarmStore.get(next.alarmId))
+        } else {
+            currentSessionId = null
+            if (wakeLock.isHeld) wakeLock.release()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
+    }
+
+    private fun teardownMediaOnly() {
         audio?.stop(); audio = null
         vibrator?.stop(); vibrator = null
-        if (wakeLock.isHeld) wakeLock.release()
         AlarmSession.clear()
-        currentAlarmId = null
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
-    private fun startInForeground(label: String, alarmId: String) {
-        val notification = buildNotification(label, alarmId)
+    private fun startInForeground(session: AlarmSessionRecord) {
+        val notification = buildNotification(session)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
                 AlarmConstants.FOREGROUND_NOTIFICATION_ID,
@@ -102,26 +253,50 @@ class AlarmService : Service() {
         }
     }
 
-    private fun buildNotification(label: String, alarmId: String): Notification {
-        val fullScreenPending = PendingIntent.getActivity(
+    private fun buildNotification(session: AlarmSessionRecord): Notification {
+        val open = PendingIntent.getActivity(
             this,
-            alarmId.hashCode(),
+            session.sessionId.hashCode(),
             Intent(this, AlarmActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(AlarmConstants.EXTRA_ALARM_ID, alarmId),
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(AlarmConstants.EXTRA_ALARM_ID, session.alarmId)
+                .putExtra(AlarmConstants.EXTRA_SESSION_ID, session.sessionId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        return NotificationCompat.Builder(this, AlarmConstants.CHANNEL_ID)
-            .setContentTitle(label)
-            .setContentText("Tap to open alarm")
+
+        val content = when {
+            session.requiresNfc -> "Tap required NFC tags to dismiss"
+            session.usesPuzzlePrimary -> "Solve the puzzle to dismiss"
+            else -> "Tap to open alarm"
+        }
+
+        val builder = NotificationCompat.Builder(this, AlarmConstants.CHANNEL_ID)
+            .setContentTitle(session.label)
+            .setContentText(content)
             .setSmallIcon(R.drawable.ic_stat_near_field)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setFullScreenIntent(fullScreenPending, true)
-            .setContentIntent(fullScreenPending)
-            .build()
+            .setFullScreenIntent(open, true)
+            .setContentIntent(open)
+
+        // Never offer a notification dismiss that bypasses NFC requirements.
+        if (session.allowSnooze) {
+            val snoozePi = PendingIntent.getService(
+                this,
+                session.sessionId.hashCode() + 17,
+                Intent(this, AlarmService::class.java).apply {
+                    action = AlarmConstants.ACTION_SNOOZE
+                    putExtra(AlarmConstants.EXTRA_ALARM_ID, session.alarmId)
+                    putExtra(AlarmConstants.EXTRA_SESSION_ID, session.sessionId)
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(0, "Snooze", snoozePi)
+        }
+
+        return builder.build()
     }
 
     private fun createChannel() {

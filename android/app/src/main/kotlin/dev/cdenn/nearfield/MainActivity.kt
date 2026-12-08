@@ -15,6 +15,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import dev.cdenn.nearfield.core.NfcManager
 import dev.cdenn.nearfield.core.SecurityManager
+import dev.cdenn.nearfield.data.AlarmStore
 import dev.cdenn.nearfield.data.NfcTagRecord
 import dev.cdenn.nearfield.data.NfcTagStore
 import dev.cdenn.nearfield.pigeon.AlarmBridge
@@ -117,7 +118,12 @@ class MainActivity : FlutterActivity(), NfcHostApi {
     override fun getTags(): List<NfcTagDto> =
         NfcTagStore(applicationContext).getAll().map { it.toDto() }
 
-    override fun deleteTag(uuid: String) = NfcTagStore(applicationContext).remove(uuid)
+    override fun deleteTag(uuid: String): Boolean {
+        val dependents = AlarmStore(applicationContext).alarmsRequiringTag(uuid)
+        if (dependents.isNotEmpty()) return false
+        NfcTagStore(applicationContext).remove(uuid)
+        return true
+    }
 
     override fun renameTag(uuid: String, name: String, locationType: String?) =
         NfcTagStore(applicationContext).rename(uuid, name, locationType)

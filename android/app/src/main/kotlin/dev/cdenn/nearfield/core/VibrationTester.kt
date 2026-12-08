@@ -8,8 +8,8 @@ import android.os.VibratorManager
 import android.util.Log
 
 /**
- * Vibration testing for the alarm editor preview.
- * Supports different patterns to match the alarm vibration options.
+ * Vibration testing for the alarm editor preview. Uses the same patterns as
+ * [AlarmVibrator] so preview matches ringing.
  */
 class VibrationTester(context: Context) {
 
@@ -22,28 +22,23 @@ class VibrationTester(context: Context) {
             context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
 
-    /**
-     * Start a test vibration with the given pattern.
-     * @param patternCode 0=standard, 1=gentle, 2=strong, 3=heartbeat
-     */
-    fun test(patternCode: Int) {
+    fun test(patternCode: Int, intensity: Double = 1.0) {
         if (!vibrator.hasVibrator()) {
             Log.w(TAG, "Device has no vibrator")
             return
         }
-        
-        stop() // Stop any existing vibration first
-        
-        val timings = when (patternCode) {
-            1 -> longArrayOf(0, 200, 400) // Gentle: shorter pulses, longer gaps
-            2 -> longArrayOf(0, 800, 200) // Strong: longer pulses, shorter gaps
-            3 -> longArrayOf(0, 150, 150, 150, 600) // Heartbeat: double pulse
-            else -> longArrayOf(0, 500, 500) // Standard
-        }
-        
+
+        stop()
+
+        val timings = AlarmVibrator.timingsFor(patternCode)
+        val amplitudes = AlarmVibrator.amplitudesFor(timings, intensity)
         try {
-            vibrator.vibrate(VibrationEffect.createWaveform(timings, /* repeat = */ 0))
-            Log.d(TAG, "Started test vibration with pattern $patternCode")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && vibrator.hasAmplitudeControl()) {
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, 0))
+            } else {
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, 0))
+            }
+            Log.d(TAG, "Started test vibration pattern=$patternCode intensity=$intensity")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start vibration", e)
         }

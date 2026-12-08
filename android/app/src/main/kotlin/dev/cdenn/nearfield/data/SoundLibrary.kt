@@ -57,8 +57,9 @@ class SoundLibrary(context: Context) {
      * Plays a preview using MediaPlayer with alarm stream for reliable playback.
      * Any previous preview is stopped first.
      */
-    fun preview(uri: String) {
+    fun preview(uri: String, volume: Double = 1.0) {
         stopPreview()
+        val target = volume.coerceIn(0.0, 1.0).toFloat()
         try {
             val player = MediaPlayer().apply {
                 setAudioAttributes(
@@ -71,8 +72,9 @@ class SoundLibrary(context: Context) {
                 isLooping = true
                 prepareAsync()
                 setOnPreparedListener { mp ->
+                    mp.setVolume(target, target)
                     mp.start()
-                    Log.d(TAG, "Preview started for: $uri")
+                    Log.d(TAG, "Preview started for: $uri volume=$target")
                 }
                 setOnErrorListener { _, what, extra ->
                     Log.e(TAG, "MediaPlayer error: what=$what, extra=$extra")

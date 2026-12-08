@@ -38,14 +38,27 @@ class AlarmScheduler(context: Context) {
         alarmManager.cancel(firePendingIntent(alarmId))
     }
 
+    fun cancelSnooze(alarmId: String) {
+        alarmManager.cancel(firePendingIntent(alarmId, snooze = true))
+    }
+
+    /** Cancels both the ordinary schedule and any pending snooze trigger. */
+    fun cancelAll(alarmId: String) {
+        cancel(alarmId)
+        cancelSnooze(alarmId)
+    }
+
     /**
      * Snooze re-fire of the SAME alarm after [minutes], on a separate
      * PendingIntent so it doesn't clobber the alarm's normal (recurring) schedule.
      */
-    fun scheduleSnooze(alarmId: String, minutes: Int) {
-        val triggerAt = System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60_000L
+    fun scheduleSnooze(alarmId: String, minutes: Int, triggerAtMillis: Long? = null): Long {
+        cancelSnooze(alarmId)
+        val triggerAt = triggerAtMillis
+            ?: (System.currentTimeMillis() + minutes.coerceAtLeast(1) * 60_000L)
         val info = AlarmManager.AlarmClockInfo(triggerAt, showPendingIntent(alarmId))
         alarmManager.setAlarmClock(info, firePendingIntent(alarmId, snooze = true))
+        return triggerAt
     }
 
     /**
@@ -194,6 +207,7 @@ class AlarmScheduler(context: Context) {
         val intent = Intent(appContext, AlarmReceiver::class.java).apply {
             action = AlarmConstants.ACTION_ALARM_FIRE
             putExtra(AlarmConstants.EXTRA_ALARM_ID, alarmId)
+            putExtra(AlarmConstants.EXTRA_IS_SNOOZE_FIRE, snooze)
         }
         val requestCode = if (snooze) alarmId.hashCode() xor SNOOZE_SALT else alarmId.hashCode()
         return PendingIntent.getBroadcast(
