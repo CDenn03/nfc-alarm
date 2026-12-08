@@ -7,10 +7,6 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
 
-/**
- * Vibration testing for the alarm editor preview. Uses the same patterns as
- * [AlarmVibrator] so preview matches ringing.
- */
 class VibrationTester(context: Context) {
 
     private val vibrator: Vibrator =

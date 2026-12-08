@@ -4,7 +4,6 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A registered tag: its app-UUID plus friendly metadata for the UI. */
 data class NfcTagRecord(
     val uuid: String,
     val name: String?,
@@ -12,14 +11,7 @@ data class NfcTagRecord(
     val registeredAt: Long
 )
 
-/**
- * Registry of paired tags. JSON/SharedPreferences to match [AlarmStore] and keep
- * the build dependency-free. Swap for the Room `NfcTagRepository` (see the
- * optional-room drop-in) if you want typed queries — the method surface matches.
- *
- * Note: this is UI metadata only. Tag *validity* is decided purely by the crypto
- * in NfcManager, not by presence in this store.
- */
+// UI metadata only; tag validity is NfcManager crypto, not registry membership.
 class NfcTagStore(context: Context) {
 
     private val prefs =

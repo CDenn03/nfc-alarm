@@ -9,14 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 
-/**
- * Plays the alarm sound on the ALARM stream and ramps player volume from 0 to
- * the configured [targetVolume] over [AlarmConstants.CRESCENDO_SECONDS]. Never
- * touches the system alarm-stream volume.
- *
- * Optional [startPosition]/[endPosition] (0..1 of duration) clip the looped
- * region when duration metadata is available.
- */
+// Ramps player volume only; never changes system alarm-stream volume.
 class AlarmAudioPlayer(private val context: Context) {
 
     private var player: MediaPlayer? = null

@@ -7,13 +7,6 @@ import androidx.core.content.ContextCompat
 import dev.cdenn.nearfield.data.AlarmSessionStore
 import dev.cdenn.nearfield.data.AlarmStore
 
-/**
- * Re-registers enabled alarms after reboot / clock / timezone changes, restores
- * durable snoozed sessions, and relaunches an interrupted ringing session.
- *
- * One-time alarms that were already completed are disabled in the store, so they
- * are not re-armed here.
- */
 class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -31,7 +24,6 @@ class BootReceiver : BroadcastReceiver() {
         val sessions = AlarmSessionStore(context)
         val store = AlarmStore(context)
 
-        // Restore pending snoozes from durable sessions.
         sessions.allSnoozed().forEach { session ->
             val until = session.scheduledSnoozeAt
             if (until != null && until > System.currentTimeMillis()) {

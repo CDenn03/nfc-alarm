@@ -6,13 +6,6 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 import dev.cdenn.nearfield.data.AlarmStore
 
-/**
- * Receives the exact-alarm broadcast, starts [AlarmService], and reschedules the
- * next occurrence for recurring alarms.
- *
- * Unknown / deleted alarm IDs are ignored so we never invent a phantom
- * plain-dismiss ringing session.
- */
 class AlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -35,8 +28,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         ContextCompat.startForegroundService(context, serviceIntent)
 
-        // Recurring alarms re-arm after fire. One-time alarms stay enabled until
-        // the session is resolved; BootReceiver + completion disable prevent re-arm.
+        // One-shots disable on fire in AlarmService; only recurring alarms re-arm here.
         if (alarm != null && alarm.isRecurring) {
             AlarmScheduler(context).schedule(alarm, minLeadMillis = 60_000L)
         }

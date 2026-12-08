@@ -6,16 +6,11 @@ import java.io.IOException
 import java.security.SecureRandom
 
 /**
- * Reads/writes the encrypted alarm payload on NTAG215 (MIFARE Ultralight) tags.
- *
- * Payload layout (64 bytes, on user-memory pages 4..19; each page = 4 bytes):
- *   page 4        magic  "NFLD"              (4 bytes)
- *   pages 5..8    app UUID                    (16 bytes, random per tag)
- *   pages 9..16   HMAC-SHA256(hwUID ‖ UUID)   (32 bytes)
- *   pages 17..19  reserved (zero)             (12 bytes)  — future alarm-id binding
- *
- * The HMAC covers the tag's factory hardware UID, so copying the payload to a
- * different physical tag fails verification.
+ * Payload layout (64 bytes, pages 4..19, 4 bytes/page):
+ *   4        magic "NFLD"
+ *   5..8     app UUID (16)
+ *   9..16    HMAC-SHA256(hwUID ‖ UUID) (32) — UID-bound, so clones fail
+ *   17..19   reserved zero (12)
  */
 class NfcManager {
 
@@ -28,7 +23,6 @@ class NfcManager {
         val magicOk: Boolean
     )
 
-    /** Writes a fresh payload to [tag]; returns the generated app-UUID (hex). */
     fun writeNewTag(tag: Tag): String {
         val mul = MifareUltralight.get(tag)
             ?: throw NfcException("This isn't an NTAG/MIFARE Ultralight tag.")
@@ -41,8 +35,6 @@ class NfcManager {
         System.arraycopy(MAGIC, 0, payload, MAGIC_OFFSET, MAGIC.size)
         System.arraycopy(appUuid, 0, payload, UUID_OFFSET, UUID_LEN)
         System.arraycopy(hmac, 0, payload, HMAC_OFFSET, HMAC_LEN)
-        // reserved region stays zero
-
         mul.use { ul ->
             ul.connect()
             var offset = 0
@@ -56,7 +48,6 @@ class NfcManager {
         return appUuid.toHex()
     }
 
-    /** Reads and decodes [tag]. Does not verify — call [isValid] on the result. */
     fun readTag(tag: Tag): Decoded {
         val mul = MifareUltralight.get(tag)
             ?: throw NfcException("This isn't an NTAG/MIFARE Ultralight tag.")
@@ -67,7 +58,7 @@ class NfcManager {
             var read = 0
             var page = START_PAGE
             while (read < TOTAL_LEN) {
-                val block = readPagesWithRetry(ul, page) // 16 bytes (4 pages)
+                val block = readPagesWithRetry(ul, page)
                 val n = minOf(READ_BLOCK, TOTAL_LEN - read)
                 System.arraycopy(block, 0, bytes, read, n)
                 read += READ_BLOCK
@@ -81,7 +72,6 @@ class NfcManager {
         return Decoded(appUuid.toHex(), hmac, tag.id, magicOk)
     }
 
-    /** True only if the magic matches AND the UID-bound HMAC verifies. */
     fun isValid(decoded: Decoded): Boolean =
         decoded.magicOk &&
             SecurityManager.verify(decoded.hardwareUid + decoded.appUuidHex.hexToBytes(), decoded.hmac)
@@ -132,7 +122,7 @@ class NfcManager {
 
         const val START_PAGE = 4
         const val PAGE_SIZE = 4
-        const val READ_BLOCK = 16 // MifareUltralight.readPages returns 4 pages
+        const val READ_BLOCK = 16
 
         const val MAGIC_OFFSET = 0
         const val UUID_OFFSET = 4

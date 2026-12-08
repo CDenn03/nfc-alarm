@@ -2,25 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'nothing_colors.dart';
 
-/// Typography roles for the Nothing-inspired interface.
-///
-/// Deliberate constraints, applied from type-scale and readability research:
-/// * Six scale steps — 12 / 14 / 16 / 20 / 28 / 44 — so adjacent levels read as
-///   a genuine hierarchy instead of near-identical sizes.
-/// * Two weights only, regular and bold. Intermediate weights (500/600) blur
-///   the hierarchy rather than adding to it.
-/// * Body text at 16, with 14 reserved for secondary copy and 12 for
-///   metadata/labels. Nothing smaller carries prose.
-/// * Line height 1.5+ for body, tightening towards 0.95 for display sizes.
-/// * Wider tracking on uppercase, which is harder to recognise than mixed case.
-///
-/// Prominent dotted values use [DotMatrixText] rather than a font.
 abstract final class NothingTypography {
   static const _technicalFamily = 'monospace';
   static const _bodyFamily = 'sans-serif';
   static const _tabularFigures = <FontFeature>[FontFeature.tabularFigures()];
 
-  // Scale steps.
   static const double _caption = 12;
   static const double _label = 14;
   static const double _body = 16;
@@ -105,7 +91,6 @@ abstract final class NothingTypography {
     fontWeight: _regular,
   );
 
-  /// Secondary copy. Still a readable size — not metadata.
   static const bodySmall = TextStyle(
     fontFamily: _bodyFamily,
     fontSize: _label,

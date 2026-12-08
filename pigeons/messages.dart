@@ -1,5 +1,3 @@
-// pigeons/messages.dart
-//
 // Run codegen after any change:
 //   dart run pigeon --input pigeons/messages.dart
 
@@ -14,7 +12,6 @@ import 'package:pigeon/pigeon.dart';
     dartPackageName: 'near_field',
   ),
 )
-// ============ Alarms ============
 class AlarmDto {
   AlarmDto({
     required this.id,
@@ -54,7 +51,6 @@ class AlarmDto {
   bool allowSnooze;
   int snoozeMinutes;
 
-  // Recurrence rule.
   // 0 once, 1 weekly, 2 every N weeks, 3 nth weekday of month, 4 day of month.
   int recurrenceKind;
   int intervalWeeks; // kind 2; >= 1
@@ -63,8 +59,7 @@ class AlarmDto {
   int dayOfMonth; // kind 4; 1..31
   int anchorEpochDay; // kind 2 phase anchor; 0 = unset
 
-  /// Local epoch day of a single skipped occurrence ("off for today").
-  /// 0 = not skipping. The alarm stays enabled and resumes afterwards.
+  /// Local epoch day of one skipped occurrence; 0 = none. Alarm stays enabled.
   int skipDateEpochDay;
 
   /// 0 standard dismiss, 1 NFC required, 2 NFC + puzzle fallback, 3 puzzle only.
@@ -85,7 +80,6 @@ class SoundSelection {
   String displayName;
 }
 
-/// A sound available on the device, for the in-app browser.
 class SoundItemDto {
   SoundItemDto({required this.uri, required this.title, required this.kind});
   String uri;
@@ -93,7 +87,6 @@ class SoundItemDto {
   int kind; // 0 alarm, 1 notification, 2 ringtone
 }
 
-/// Alarm that currently references a tag (for safe tag-deletion UX).
 class TagDependencyDto {
   TagDependencyDto({required this.alarmId, required this.label});
   String alarmId;
@@ -107,27 +100,22 @@ abstract class AlarmHostApi {
   void deleteAlarm(String id);
   void setEnabled(String id, bool enabled);
 
-  /// Skips exactly one upcoming occurrence, leaving the alarm enabled.
-  /// The native side resolves which date that is.
   void skipNextOccurrence(String id);
   void clearSkipNext(String id);
 
-  /// Next scheduled wall-clock trigger for [alarm], or 0 if none/disabled.
   int nextTriggerEpochMillis(AlarmDto alarm);
 
-  /// Alarms that currently require this NFC tag UUID.
   List<TagDependencyDto> alarmsRequiringTag(String uuid);
 
   @async
   SoundSelection? pickAlarmSound();
   String? displayNameForUri(String uri);
 
-  /// System ringtone/alarm/notification sounds. Needs no runtime permission.
   List<SoundItemDto> listSounds();
   void previewSound(String uri, double volume);
+  void setPreviewVolume(double volume);
   void stopSoundPreview();
 
-  /// Test vibration with pattern (0..5) and intensity (0..1).
   void testVibration(int patternCode, double intensity);
   void stopVibration();
 
@@ -142,8 +130,6 @@ abstract class AlarmHostApi {
 
   String ping(String message);
 }
-
-// ============ NFC ============
 
 class NfcTagDto {
   NfcTagDto({
@@ -186,16 +172,10 @@ abstract class NfcHostApi {
 
   List<NfcTagDto> getTags();
 
-  /// Deletes the tag only when no enabled/disabled alarm still requires it.
-  /// Returns false when dependents remain (caller should resolve them first).
   bool deleteTag(String uuid);
   void renameTag(String uuid, String name, String? locationType);
 }
 
-// ============ Kotlin -> Flutter ============
-
-/// Notifies the foreground app of ring lifecycle so the list refreshes.
-/// state is "dismissed" | "snoozed" | "completed".
 @FlutterApi()
 abstract class AlarmFlutterApi {
   void onAlarmStateChanged(String alarmId, String state);

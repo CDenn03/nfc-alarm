@@ -38,8 +38,6 @@ class AlarmListItem extends StatelessWidget {
       use24Hour: use24Hour,
     );
 
-    // Disabled alarms stay readable: state is carried by the OFF pill and the
-    // outlined surface, not by low-contrast text.
     final primary = enabled ? NothingColors.white : NothingColors.inkMuted;
     final secondary = enabled ? NothingColors.outline : NothingColors.inkMuted;
 
@@ -61,9 +59,6 @@ class AlarmListItem extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // The dot-matrix time has a fixed intrinsic width, so it
-                      // scales down instead of overflowing when a wide status
-                      // pill or large text scale squeezes this column.
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
@@ -158,7 +153,6 @@ class AlarmListItem extends StatelessWidget {
                     color: secondary,
                     icon: Icons.vibration,
                   ),
-                // Skipping only makes sense while the alarm is enabled.
                 if (enabled)
                   _SkipChip(
                     skipping: skipping,
@@ -181,7 +175,6 @@ class _SkipChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Sits on the dark card, so it is styled for a dark background.
     final foreground = skipping ? NothingColors.white : NothingColors.outline;
 
     return MergeSemantics(
@@ -199,8 +192,8 @@ class _SkipChip extends StatelessWidget {
             onTap: onTap,
             child: Tooltip(
               message: skipping
-                  ? 'Turn back on for today'
-                  : 'Turn off for today only',
+                  ? 'Resume the next scheduled ring'
+                  : 'Skip the next scheduled ring',
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -216,7 +209,7 @@ class _SkipChip extends StatelessWidget {
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      skipping ? 'RESUME' : 'SKIP TODAY',
+                      skipping ? 'RESUME' : 'SKIP NEXT',
                       style: NothingTypography.labelSmall.copyWith(
                         color: foreground,
                       ),

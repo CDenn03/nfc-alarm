@@ -9,12 +9,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.Mac
 import javax.crypto.SecretKey
 
-/**
- * Owns the device-local HMAC-SHA256 secret used to sign/verify NFC tag payloads.
- *
- * The key is generated once, lives in the AndroidKeyStore (StrongBox where the
- * secure element supports HMAC), never leaves the device, and is never synced.
- */
+// Device-local AndroidKeyStore HMAC key; StrongBox when available, never leaves device.
 object SecurityManager {
 
     private const val KEYSTORE = "AndroidKeyStore"
@@ -26,11 +21,9 @@ object SecurityManager {
         return mac.doFinal(data)
     }
 
-    /** Constant-time verify of [expected] against HMAC([data]). */
     fun verify(data: ByteArray, expected: ByteArray): Boolean =
         MessageDigest.isEqual(hmac(data), expected)
 
-    /** Call once early (e.g. engine setup) so the key exists before any tap. */
     fun ensureKey() {
         getOrCreateKey()
     }
@@ -50,7 +43,6 @@ object SecurityManager {
             try {
                 return buildKey(strongBox = true)
             } catch (_: Exception) {
-                // fall through
             }
         }
         return buildKey(strongBox = false)

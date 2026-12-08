@@ -2,10 +2,6 @@ package dev.cdenn.nearfield.core
 
 import java.util.Random
 
-/**
- * Two-group arithmetic puzzle, e.g. "(45 + 23) - (6 × 4)".
- * Harder than single-operation so it isn't a trivial half-asleep dismiss.
- */
 object MathPuzzle {
 
     data class Puzzle(val expression: String, val answer: Int)
@@ -13,13 +9,13 @@ object MathPuzzle {
     private val rng = Random()
 
     fun generate(): Puzzle {
-        val a = 10 + rng.nextInt(41) // 10..50
+        val a = 10 + rng.nextInt(41)
         val b = 10 + rng.nextInt(41)
         val addFirst = rng.nextBoolean()
         val g1 = if (addFirst) a + b else a - b
         val op1 = if (addFirst) "+" else "-"
 
-        val c = 2 + rng.nextInt(11) // 2..12
+        val c = 2 + rng.nextInt(11)
         val d = 2 + rng.nextInt(11)
         val g2 = c * d
 

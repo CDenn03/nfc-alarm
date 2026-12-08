@@ -1,12 +1,5 @@
 package dev.cdenn.nearfield.model
 
-/**
- * Full alarm model.
- *
- * [requiredTagIds] are app-UUIDs (hex). AND logic: every listed tag must be
- * tapped when [dismissPolicy] is NFC-based. Empty tags with STANDARD policy
- * => plain button dismiss.
- */
 data class Alarm(
     val id: String,
     val hour: Int,
@@ -25,28 +18,15 @@ data class Alarm(
     val dismissPolicy: Int = DISMISS_STANDARD,
     val allowSnooze: Boolean = true,
     val snoozeMinutes: Int = 5,
-    /** See the KIND_* constants. Defaults to weekly for legacy rows. */
     val recurrenceKind: Int = KIND_WEEKLY,
-    /** Used by [KIND_EVERY_N_WEEKS]; always >= 1. */
     val intervalWeeks: Int = 1,
-    /** Used by [KIND_MONTHLY_NTH_WEEKDAY]; 1..5 or [LAST_WEEK_OF_MONTH]. */
     val nthOfMonth: Int = 1,
-    /** Used by [KIND_MONTHLY_NTH_WEEKDAY]; 0..6, Monday-first. */
     val weekdayOfMonth: Int = 0,
-    /** Used by [KIND_MONTHLY_DAY_OF_MONTH]; 1..31. */
     val dayOfMonth: Int = 1,
-    /** Phase anchor for [KIND_EVERY_N_WEEKS]; 0 means "unset". */
     val anchorEpochDay: Long = 0L,
-    /**
-     * Local epoch day of one skipped occurrence ("off for today"). The alarm
-     * stays enabled; only the occurrence on this date is suppressed.
-     */
+    // Enabled alarm; only the occurrence on this local epoch day is suppressed.
     val skipDateEpochDay: Long = 0L
 ) {
-    /**
-     * True when the alarm should be re-armed after firing. Monthly rules are
-     * always recurring; weekday-based rules need at least one day selected.
-     */
     val isRecurring: Boolean
         get() = when (recurrenceKind) {
             KIND_WEEKLY, KIND_EVERY_N_WEEKS -> repeatDays.any { it }

@@ -8,12 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-/**
- * Durable native alarm-session store, separate from reusable alarm definitions.
- *
- * Concurrent strategy: one active ringing session; additional fires are queued
- * FIFO and promoted when the active session is dismissed or snoozed.
- */
+// Concurrent: one active ringing session; extra fires FIFO-queued until dismiss/snooze.
 class AlarmSessionStore(context: Context) {
 
     private val prefs =
@@ -47,7 +42,6 @@ class AlarmSessionStore(context: Context) {
             triggeredAt = triggeredAt
         )
 
-    /** Makes [record] the sole active ringing session and loads it into memory. */
     fun activate(record: AlarmSessionRecord): AlarmSessionRecord = synchronized(lock) {
         val ringing = record.copy(
             state = AlarmSessionRecord.STATE_RINGING,
@@ -61,10 +55,6 @@ class AlarmSessionStore(context: Context) {
         ringing
     }
 
-    /**
-     * Incoming fire while another session is ringing: durable-queue it.
-     * Returns the queued record (not activated).
-     */
     fun enqueueFire(alarm: Alarm, triggeredAt: Long = System.currentTimeMillis()): AlarmSessionRecord {
         val record = AlarmSessionRecord.fromAlarmSnapshot(
             sessionId = UUID.randomUUID().toString(),
@@ -132,7 +122,6 @@ class AlarmSessionStore(context: Context) {
         record
     }
 
-    /** Persist a snoozed session and clear the active ringing pointer. */
     fun markSnoozed(record: AlarmSessionRecord): AlarmSessionRecord = synchronized(lock) {
         val snoozed = record.copy(state = AlarmSessionRecord.STATE_SNOOZED)
         putSession(snoozed)
@@ -143,7 +132,6 @@ class AlarmSessionStore(context: Context) {
         snoozed
     }
 
-    /** Promote the next queued session to active, if any. */
     fun promoteNextQueued(): AlarmSessionRecord? = synchronized(lock) {
         val queue = queuedSessionIds().toMutableList()
         while (queue.isNotEmpty()) {

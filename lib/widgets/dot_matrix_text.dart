@@ -1,10 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Accessible circular dot-matrix display text inspired by Nothing's display
-/// typography without depending on a proprietary font or network download.
-///
-/// This is intended for short display values and headings. Use regular theme
-/// typography for body copy and controls.
 class DotMatrixText extends StatelessWidget {
   const DotMatrixText(
     this.text, {
@@ -18,11 +13,7 @@ class DotMatrixText extends StatelessWidget {
 
   final String text;
   final TextStyle style;
-
-  /// Diameter of a dot relative to one matrix cell.
   final double dotRatio;
-
-  /// Horizontal spacing between glyphs, measured in matrix cells.
   final double characterSpacing;
   final String? semanticsLabel;
 

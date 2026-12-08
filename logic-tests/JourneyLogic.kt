@@ -1,8 +1,5 @@
 package dev.cdenn.nearfield.core
 
-/**
- * Pure helpers mirrored for the journey tests. Keep Android-free.
- */
 object JourneyLogic {
 
     data class AlarmDef(

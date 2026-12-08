@@ -9,16 +9,9 @@ import android.media.RingtoneManager
 import android.net.Uri
 import android.util.Log
 
-/** A selectable device sound. [kind] is 0 alarm, 1 notification, 2 ringtone. */
 data class SoundItem(val uri: String, val title: String, val kind: Int)
 
-/**
- * Enumerates the system sound catalogue via [RingtoneManager].
- *
- * Only bundled/system sounds are listed, which deliberately avoids needing
- * READ_MEDIA_AUDIO. Arbitrary user files remain reachable through the existing
- * document picker.
- */
+// System catalogue only — avoids READ_MEDIA_AUDIO; custom files use the document picker.
 class SoundLibrary(context: Context) {
 
     private val appContext = context.applicationContext
@@ -53,10 +46,6 @@ class SoundLibrary(context: Context) {
         return items
     }
 
-    /**
-     * Plays a preview using MediaPlayer with alarm stream for reliable playback.
-     * Any previous preview is stopped first.
-     */
     fun preview(uri: String, volume: Double = 1.0) {
         stopPreview()
         val target = volume.coerceIn(0.0, 1.0).toFloat()
@@ -85,6 +74,11 @@ class SoundLibrary(context: Context) {
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start preview for: $uri", e)
         }
+    }
+
+    fun setPreviewVolume(volume: Double) {
+        val target = volume.coerceIn(0.0, 1.0).toFloat()
+        previewPlayer?.setVolume(target, target)
     }
 
     fun stopPreview() {

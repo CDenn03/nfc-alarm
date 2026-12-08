@@ -58,7 +58,6 @@ class TagProvider extends ChangeNotifier {
 
   Future<void> cancel() => _channel.cancelNfc();
 
-  /// Returns false when alarms still require this tag.
   Future<bool> delete(String uuid) async {
     final ok = await _channel.deleteTag(uuid);
     if (ok) await load();

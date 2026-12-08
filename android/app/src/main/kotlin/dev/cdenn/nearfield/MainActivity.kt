@@ -29,15 +29,8 @@ import dev.cdenn.nearfield.pigeon.SoundSelection
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 
-/**
- * Registers both Pigeon host APIs and owns the Activity-scoped operations:
- * sound picking, notification-permission requests, and the NFC reader-mode
- * session for tag registration and diagnostic scans.
- *
- * FIX: the NFC op is claimed atomically ([consumeOp]) so exactly one of
- * {tag discovered, timeout, cancel, pause} resolves the Dart callback — no more
- * double-resolution race between the binder thread and the main thread.
- */
+// FIX: NFC op claimed atomically ([consumeOp]) so exactly one of
+// {tag discovered, timeout, cancel, pause} resolves the Dart callback.
 class MainActivity : FlutterActivity(), NfcHostApi {
 
     private var pendingSoundCallback: ((Result<SoundSelection?>) -> Unit)? = null
@@ -83,11 +76,9 @@ class MainActivity : FlutterActivity(), NfcHostApi {
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
-    // ============ NfcHostApi ============
-
     override fun nfcAvailability(): Long {
-        val adapter = nfcAdapter ?: return 0L // unsupported
-        return if (adapter.isEnabled) 2L else 1L // ready : disabled
+        val adapter = nfcAdapter ?: return 0L
+        return if (adapter.isEnabled) 2L else 1L
     }
 
     override fun openNfcSettings() {
@@ -128,8 +119,6 @@ class MainActivity : FlutterActivity(), NfcHostApi {
     override fun renameTag(uuid: String, name: String, locationType: String?) =
         NfcTagStore(applicationContext).rename(uuid, name, locationType)
 
-    // ---- NFC session plumbing (atomic single-resolution) ----
-
     private fun consumeOp(): NfcOp? = synchronized(nfcLock) {
         val op = nfcOp
         nfcOp = null
@@ -148,7 +137,7 @@ class MainActivity : FlutterActivity(), NfcHostApi {
         if (!adapter.isEnabled) {
             onUnavailable("NFC is turned off. Enable it in Settings."); return
         }
-        cancelNfc() // resolve any prior op as cancelled
+        cancelNfc()
         setOp(op)
 
         val flags = NfcAdapter.FLAG_READER_NFC_A or
@@ -158,7 +147,6 @@ class MainActivity : FlutterActivity(), NfcHostApi {
         nfcTimeout.postDelayed(::onNfcTimeout, TAG_TIMEOUT_MS)
     }
 
-    /** Binder thread. Claims the op atomically, then does blocking tag IO. */
     private fun onTagDiscovered(tag: Tag) {
         val op = consumeOp() ?: return
         try {
@@ -220,7 +208,6 @@ class MainActivity : FlutterActivity(), NfcHostApi {
         is NfcOp.Scan -> op.cb(Result.success(NfcScanResult(false, false, null, "Cancelled.")))
     }
 
-    /** Always tears down reader mode and resolves on the main thread. */
     private fun resolveOnMain(block: () -> Unit) {
         runOnUiThread {
             nfcTimeout.removeCallbacks(::onNfcTimeout)
@@ -236,8 +223,6 @@ class MainActivity : FlutterActivity(), NfcHostApi {
 
     private fun NfcTagRecord.toDto() =
         NfcTagDto(uuid = uuid, registeredAt = registeredAt, name = name, locationType = locationType)
-
-    // ============ POST_NOTIFICATIONS ============
 
     private fun requestNotificationPermission(callback: (Result<Boolean>) -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
@@ -269,8 +254,6 @@ class MainActivity : FlutterActivity(), NfcHostApi {
             grantResults[0] == PackageManager.PERMISSION_GRANTED
         callback?.invoke(Result.success(granted))
     }
-
-    // ============ Sound picker ============
 
     private fun launchSoundPicker(callback: (Result<SoundSelection?>) -> Unit) {
         pendingSoundCallback?.invoke(Result.success(null))

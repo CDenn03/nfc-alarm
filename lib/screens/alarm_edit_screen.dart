@@ -107,7 +107,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
     }
     _loadTags();
 
-    // Start entrance animation
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _entranceController.forward();
     });
@@ -197,7 +196,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
       );
       if (!mounted) return;
       setState(() => _isTestingVibration = true);
-      // Auto-stop after 3 seconds
       Future.delayed(const Duration(seconds: 3), () {
         if (mounted && _isTestingVibration) {
           widget.provider.stopVibration();
@@ -269,7 +267,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
       soundVolume: _soundVolume,
       soundStartPosition: _soundStartPosition,
       soundEndPosition: _soundEndPosition,
-      enabled: true,
+      enabled: widget.isNew ? true : widget.alarm.enabled,
       requiredTagIds: tags,
       dismissPolicy: _dismissPolicy,
       allowSnooze: _allowSnooze,
@@ -291,7 +289,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
         Duration.millisecondsPerDay;
   }
 
-  /// Summary of the rule as currently edited.
   String get _scheduleSummary => scheduleSummary(
         widget.alarm.copyWith(
           repeatDays: _repeatDays,
@@ -382,7 +379,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
           children: [
-            // ---- Time ----
             _AnimatedSection(
               index: 0,
               controller: _entranceController,
@@ -450,7 +446,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
             ),
             const SizedBox(height: 12),
 
-            // ---- Repeat ----
             _AnimatedSection(
               index: 1,
               controller: _entranceController,
@@ -485,7 +480,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
             ),
             const SizedBox(height: 12),
 
-            // ---- Label ----
             _AnimatedSection(
               index: 2,
               controller: _entranceController,
@@ -509,7 +503,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
             ),
             const SizedBox(height: 12),
 
-            // ---- Dismiss protocol ----
             _AnimatedSection(
               index: 3,
               controller: _entranceController,
@@ -583,7 +576,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
             ),
             const SizedBox(height: 12),
 
-            // ---- Sound ----
             _AnimatedSection(
               index: 4,
               controller: _entranceController,
@@ -616,7 +608,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
             ),
             const SizedBox(height: 12),
 
-            // ---- Vibration ----
             _AnimatedSection(
               index: 5,
               controller: _entranceController,
@@ -717,7 +708,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
                         ],
                       ),
                       const SizedBox(height: 16),
-                      // Test vibration button
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
@@ -748,7 +738,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
             ),
             const SizedBox(height: 12),
 
-            // ---- Snooze ----
             _AnimatedSection(
               index: 6,
               controller: _entranceController,
@@ -1085,7 +1074,6 @@ class _SettingRow extends StatelessWidget {
   }
 }
 
-/// Staggered entrance animation for each section
 class _AnimatedSection extends StatelessWidget {
   const _AnimatedSection({
     required this.index,
@@ -1099,12 +1087,10 @@ class _AnimatedSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Check for reduced motion
     if (MediaQuery.disableAnimationsOf(context)) {
       return child;
     }
 
-    // Stagger each section's appearance
     final delay = (index * 0.08).clamp(0.0, 0.5);
     final end = (delay + 0.5).clamp(0.0, 1.0);
 
@@ -1127,7 +1113,6 @@ class _AnimatedSection extends StatelessWidget {
   }
 }
 
-/// Custom slide page route with smooth animations
 class _SlidePageRoute<T> extends PageRouteBuilder<T> {
   _SlidePageRoute({required this.builder})
       : super(

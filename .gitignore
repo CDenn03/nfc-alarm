@@ -3,7 +3,10 @@
 *.log
 *.pyc
 *.swp
+*.tmp
+*.temp
 .DS_Store
+Thumbs.db
 .atom/
 .build/
 .buildlog/
@@ -12,22 +15,43 @@
 .swiftpm/
 migrate_working_dir/
 
-# IntelliJ related
+# Environment / secrets — never commit real credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.p12
+credentials.json
+secrets.json
+google-services.json
+GoogleService-Info.plist
+
+# Signing / keystore material (also covered under android/)
+key.properties
+*.jks
+*.keystore
+*.key
+
+# IntelliJ / Android Studio related
 *.iml
 *.ipr
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Local editor / agent state
+.claude/
+.cursor/
+.vscode/
+*.code-workspace
 
 # Flutter/Dart/Pub related
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.flutter-plugins
 .flutter-plugins-dependencies
+.packages
 .pub-cache/
 .pub/
 /build/
@@ -43,11 +67,21 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.kotlin/
+/android/captures/
 
 # Pure-logic harness build output
-/logic-tests/test.jar
+/logic-tests/*.jar
+/logic-tests/*.class
 
 # Widget Preview related
 .widget_preview/
 
+# Python tooling
 __pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node (if tooling scripts ever add it)
+node_modules/

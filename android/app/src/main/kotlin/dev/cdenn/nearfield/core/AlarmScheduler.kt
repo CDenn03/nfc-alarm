@@ -42,16 +42,12 @@ class AlarmScheduler(context: Context) {
         alarmManager.cancel(firePendingIntent(alarmId, snooze = true))
     }
 
-    /** Cancels both the ordinary schedule and any pending snooze trigger. */
     fun cancelAll(alarmId: String) {
         cancel(alarmId)
         cancelSnooze(alarmId)
     }
 
-    /**
-     * Snooze re-fire of the SAME alarm after [minutes], on a separate
-     * PendingIntent so it doesn't clobber the alarm's normal (recurring) schedule.
-     */
+    // Snooze uses a separate PendingIntent so it does not clobber the recurring schedule.
     fun scheduleSnooze(alarmId: String, minutes: Int, triggerAtMillis: Long? = null): Long {
         cancelSnooze(alarmId)
         val triggerAt = triggerAtMillis
@@ -61,13 +57,7 @@ class AlarmScheduler(context: Context) {
         return triggerAt
     }
 
-    /**
-     * First trigger strictly after `now + minLeadMillis`, or null when the rule
-     * has no future occurrence (which makes [schedule] cancel the alarm).
-     *
-     * All candidates are built from local wall-clock fields so a 07:00 alarm
-     * stays at 07:00 across DST transitions.
-     */
+    // Wall-clock fields so 07:00 stays 07:00 across DST; null => schedule cancels.
     fun nextTriggerMillis(
         alarm: Alarm,
         now: Calendar = Calendar.getInstance(),
@@ -90,7 +80,6 @@ class AlarmScheduler(context: Context) {
         }
     }
 
-    /** True when this candidate falls on the alarm's skipped ("off today") date. */
     private fun isSkipped(alarm: Alarm, candidate: Calendar): Boolean =
         isSkipped(alarm, localDateOf(candidate))
 
@@ -171,7 +160,7 @@ class AlarmScheduler(context: Context) {
         return null
     }
 
-    /** Returns null when the month has no such occurrence (e.g. a 5th Monday). */
+    // null when the month has no such occurrence (e.g. a 5th Monday).
     private fun nthWeekdayOf(month: YearMonth, weekday: DayOfWeek, nth: Int): LocalDate? {
         if (nth <= Alarm.LAST_WEEK_OF_MONTH) {
             return month.atEndOfMonth().with(TemporalAdjusters.previousOrSame(weekday))
@@ -228,7 +217,6 @@ class AlarmScheduler(context: Context) {
     private companion object {
         const val SNOOZE_SALT = 0x510022
 
-        /** Months scanned for monthly rules; covers skipped 29th–31st months. */
         const val MONTH_HORIZON = 14
     }
 }

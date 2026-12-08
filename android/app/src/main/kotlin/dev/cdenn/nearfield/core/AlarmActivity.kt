@@ -22,10 +22,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/**
- * Fully native ringing UI. Derives active state from the durable session store
- * so process recreation cannot downgrade an NFC alarm into a plain Dismiss button.
- */
 class AlarmActivity : Activity() {
 
     private var sessionId: String? = null
@@ -199,7 +195,6 @@ class AlarmActivity : Activity() {
                 }
             }
             else -> {
-                // Defensive: unknown policy → treat as standard but surface status.
                 primaryInstruction.text = "Alarm started"
                 dismissButton.visibility = View.VISIBLE
                 setStatus("Unknown dismiss policy — using dismiss button.")
@@ -228,8 +223,6 @@ class AlarmActivity : Activity() {
         }
         nfcHint.text = "Hold the phone to each remaining tag"
     }
-
-    // ---- NFC ----
 
     override fun onResume() {
         super.onResume()
@@ -305,8 +298,6 @@ class AlarmActivity : Activity() {
         }
     }
 
-    // ---- Puzzle ----
-
     private fun setupPuzzleControls() {
         findViewById<Button>(R.id.puzzleSubmit).setOnClickListener { checkPuzzle() }
         skipButton.setOnClickListener { backToNfc() }
@@ -379,8 +370,6 @@ class AlarmActivity : Activity() {
         renderSession(record)
         if (nfcHardwareState() == NfcHw.READY) enableReader()
     }
-
-    // ---- actions ----
 
     private fun complete(method: String) {
         if (resolving) return

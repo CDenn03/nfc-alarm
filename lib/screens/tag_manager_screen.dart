@@ -8,7 +8,6 @@ import '../widgets/dot_matrix_text.dart';
 import '../widgets/nothing_ui.dart';
 import 'tag_register_screen.dart';
 
-/// Maps a stored location type back to its human label.
 String tagLocationLabel(String? type) {
   if (type == null || type.trim().isEmpty) return 'No location';
   for (final location in kTagLocations) {

@@ -1,4 +1,3 @@
-/// NFC availability, mapped from the native int code.
 enum NfcStatus { unsupported, disabled, ready }
 
 NfcStatus nfcStatusFromCode(int code) => switch (code) {
@@ -7,7 +6,6 @@ NfcStatus nfcStatusFromCode(int code) => switch (code) {
   _ => NfcStatus.unsupported,
 };
 
-/// A registered tag (UI metadata; validity is decided cryptographically).
 class NfcTag {
   const NfcTag({
     required this.uuid,
@@ -25,7 +23,6 @@ class NfcTag {
       (name != null && name!.trim().isNotEmpty) ? name! : 'Unnamed tag';
 }
 
-/// Result of a diagnostic scan.
 class NfcScan {
   const NfcScan({
     required this.valid,
@@ -40,8 +37,6 @@ class NfcScan {
   final String? errorMessage;
 }
 
-/// Suggested placements shown during registration. Time-based smart suggestions
-/// arrive in Phase 5; these are the static location options.
 class TagLocation {
   const TagLocation(this.type, this.label);
   final String type;

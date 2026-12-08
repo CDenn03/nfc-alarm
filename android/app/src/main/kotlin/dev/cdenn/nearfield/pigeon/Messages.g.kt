@@ -65,10 +65,7 @@ data class AlarmDto (
   val weekdayOfMonth: Long,
   val dayOfMonth: Long,
   val anchorEpochDay: Long,
-  /**
-   * Local epoch day of a single skipped occurrence ("off for today").
-   * 0 = not skipping. The alarm stays enabled and resumes afterwards.
-   */
+  /** Local epoch day of one skipped occurrence; 0 = none. Alarm stays enabled. */
   val skipDateEpochDay: Long,
   /** 0 standard dismiss, 1 NFC required, 2 NFC + puzzle fallback, 3 puzzle only. */
   val dismissPolicy: Long,
@@ -161,11 +158,7 @@ data class SoundSelection (
   }
 }
 
-/**
- * A sound available on the device, for the in-app browser.
- *
- * Generated class from Pigeon that represents data sent in messages.
- */
+/** Generated class from Pigeon that represents data sent in messages. */
 data class SoundItemDto (
   val uri: String,
   val title: String,
@@ -189,11 +182,7 @@ data class SoundItemDto (
   }
 }
 
-/**
- * Alarm that currently references a tag (for safe tag-deletion UX).
- *
- * Generated class from Pigeon that represents data sent in messages.
- */
+/** Generated class from Pigeon that represents data sent in messages. */
 data class TagDependencyDto (
   val alarmId: String,
   val label: String
@@ -341,23 +330,16 @@ interface AlarmHostApi {
   fun upsertAlarm(alarm: AlarmDto)
   fun deleteAlarm(id: String)
   fun setEnabled(id: String, enabled: Boolean)
-  /**
-   * Skips exactly one upcoming occurrence, leaving the alarm enabled.
-   * The native side resolves which date that is.
-   */
   fun skipNextOccurrence(id: String)
   fun clearSkipNext(id: String)
-  /** Next scheduled wall-clock trigger for [alarm], or 0 if none/disabled. */
   fun nextTriggerEpochMillis(alarm: AlarmDto): Long
-  /** Alarms that currently require this NFC tag UUID. */
   fun alarmsRequiringTag(uuid: String): List<TagDependencyDto>
   fun pickAlarmSound(callback: (Result<SoundSelection?>) -> Unit)
   fun displayNameForUri(uri: String): String?
-  /** System ringtone/alarm/notification sounds. Needs no runtime permission. */
   fun listSounds(): List<SoundItemDto>
   fun previewSound(uri: String, volume: Double)
+  fun setPreviewVolume(volume: Double)
   fun stopSoundPreview()
-  /** Test vibration with pattern (0..5) and intensity (0..1). */
   fun testVibration(patternCode: Long, intensity: Double)
   fun stopVibration()
   fun canScheduleExactAlarms(): Boolean
@@ -587,6 +569,24 @@ interface AlarmHostApi {
         }
       }
       run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.near_field.AlarmHostApi.setPreviewVolume$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val volumeArg = args[0] as Double
+            val wrapped: List<Any?> = try {
+              api.setPreviewVolume(volumeArg)
+              listOf(null)
+            } catch (exception: Throwable) {
+              wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.near_field.AlarmHostApi.stopSoundPreview$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
@@ -761,10 +761,6 @@ interface NfcHostApi {
   fun beginTagScan(callback: (Result<NfcScanResult>) -> Unit)
   fun cancelNfc()
   fun getTags(): List<NfcTagDto>
-  /**
-   * Deletes the tag only when no enabled/disabled alarm still requires it.
-   * Returns false when dependents remain (caller should resolve them first).
-   */
   fun deleteTag(uuid: String): Boolean
   fun renameTag(uuid: String, name: String, locationType: String?)
 
@@ -918,12 +914,7 @@ interface NfcHostApi {
     }
   }
 }
-/**
- * Notifies the foreground app of ring lifecycle so the list refreshes.
- * state is "dismissed" | "snoozed" | "completed".
- *
- * Generated class from Pigeon that represents Flutter messages that can be called from Kotlin.
- */
+/** Generated class from Pigeon that represents Flutter messages that can be called from Kotlin. */
 class AlarmFlutterApi(private val binaryMessenger: BinaryMessenger, private val messageChannelSuffix: String = "") {
   companion object {
     /** The codec used by AlarmFlutterApi. */

@@ -16,8 +16,6 @@ class NativeChannel {
   final AlarmHostApi _alarm;
   final NfcHostApi _nfc;
 
-  // ---- alarms ----
-
   Future<List<Alarm>> getAlarms() async {
     final dtos = await _alarm.getAlarms();
     return dtos.whereType<AlarmDto>().map(_toDomainAlarm).toList();
@@ -70,9 +68,8 @@ class NativeChannel {
   Future<void> previewSound(String uri, {double volume = 1.0}) =>
       _alarm.previewSound(uri, volume);
 
-  Future<void> setPreviewVolume(double volume) async {
-    // Preview volume is applied on the next previewSound call.
-  }
+  Future<void> setPreviewVolume(double volume) =>
+      _alarm.setPreviewVolume(volume);
 
   Future<void> stopSoundPreview() => _alarm.stopSoundPreview();
 
@@ -92,8 +89,6 @@ class NativeChannel {
   Future<bool> ensureNotificationPermission() =>
       _alarm.ensureNotificationPermission();
   Future<void> openNotificationSettings() => _alarm.openNotificationSettings();
-
-  // ---- nfc ----
 
   Future<NfcStatus> nfcAvailability() async =>
       nfcStatusFromCode(await _nfc.nfcAvailability());
@@ -119,12 +114,9 @@ class NativeChannel {
     return dtos.whereType<NfcTagDto>().map(_toDomainTag).toList();
   }
 
-  /// Returns false when alarms still reference the tag.
   Future<bool> deleteTag(String uuid) => _nfc.deleteTag(uuid);
   Future<void> renameTag(String uuid, String name, String? locationType) =>
       _nfc.renameTag(uuid, name, locationType);
-
-  // ---- mapping ----
 
   Alarm _toDomainAlarm(AlarmDto d) => Alarm(
         id: d.id,

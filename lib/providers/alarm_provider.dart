@@ -120,14 +120,20 @@ class AlarmProvider extends ChangeNotifier {
     await load();
   }
 
-  /// Turns an alarm off for its next occurrence only, leaving it enabled.
   Future<void> setSkipNext(Alarm alarm, bool skip) async {
     final previousAlarms = _alarms;
-    // Optimistic: the authoritative skip date comes back from load().
+    var provisionalSkipDay = 0;
+    if (skip) {
+      final next = await nextTrigger(alarm);
+      provisionalSkipDay = next == null
+          ? todayEpochDay()
+          : epochDayOfLocal(next);
+    }
+    // Optimistic: authoritative skip date comes back from load().
     _alarms = [
       for (final item in _alarms)
         if (item.id == alarm.id)
-          item.copyWith(skipDateEpochDay: skip ? todayEpochDay() : 0)
+          item.copyWith(skipDateEpochDay: provisionalSkipDay)
         else
           item,
     ]..sort(_byStateThenTime);
@@ -148,7 +154,6 @@ class AlarmProvider extends ChangeNotifier {
     await load();
   }
 
-  /// Active alarms first, then those off for a day, then disabled ones.
   static int _byStateThenTime(Alarm a, Alarm b) {
     final byState = a.sortRank.compareTo(b.sortRank);
     if (byState != 0) return byState;

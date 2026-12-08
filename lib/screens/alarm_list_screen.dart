@@ -173,7 +173,6 @@ class _AlarmListScreenState extends State<AlarmListScreen>
             );
           }
 
-          // Group alarms by state
           final activeAlarms = provider.alarms
               .where((a) => a.enabled && !a.isSkippingNext)
               .toList();
@@ -195,7 +194,6 @@ class _AlarmListScreenState extends State<AlarmListScreen>
                 if (provider.alarms.isEmpty)
                   const _EmptyState()
                 else ...[
-                  // Active alarms section
                   if (activeAlarms.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Active',
@@ -211,7 +209,6 @@ class _AlarmListScreenState extends State<AlarmListScreen>
                     ),
                   ],
 
-                  // Paused alarms section
                   if (pausedAlarms.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Paused',
@@ -228,7 +225,6 @@ class _AlarmListScreenState extends State<AlarmListScreen>
                     ),
                   ],
 
-                  // Disabled alarms section
                   if (disabledAlarms.isNotEmpty) ...[
                     _SectionHeader(
                       title: 'Disabled',
@@ -470,7 +466,6 @@ class _PermissionBanner extends StatelessWidget {
   }
 }
 
-/// Custom slide page route with smooth animations
 class _SlidePageRoute<T> extends PageRouteBuilder<T> {
   _SlidePageRoute({required this.builder})
     : super(
@@ -479,7 +474,6 @@ class _SlidePageRoute<T> extends PageRouteBuilder<T> {
         transitionDuration: NothingMotion.emphasized,
         reverseTransitionDuration: NothingMotion.standard,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          // Check for reduced motion preference
           if (MediaQuery.disableAnimationsOf(context)) {
             return child;
           }

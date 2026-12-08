@@ -7,8 +7,6 @@ import '../theme/nothing_typography.dart';
 import 'dot_matrix_text.dart';
 import 'nothing_ui.dart';
 
-/// Rolling-digit time picker. Scrolling wheels are the default entry mode,
-/// with a keyboard mode as the alternative.
 Future<TimeOfDay?> showNothingTimePicker({
   required BuildContext context,
   required TimeOfDay initialTime,
@@ -270,7 +268,6 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
       height: _itemExtent * 3,
       child: Stack(
         children: [
-          // Selection band behind the centre row.
           Center(
             child: Container(
               height: _itemExtent,
@@ -427,7 +424,6 @@ class _DigitWheel extends StatelessWidget {
         diameterRatio: 1.6,
         perspective: 0.003,
         physics: const FixedExtentScrollPhysics(),
-        // Looping gives the continuous "rolling machine" feel.
         onSelectedItemChanged: (index) =>
             onChanged(((index % count) + count) % count),
         childDelegate: ListWheelChildLoopingListDelegate(

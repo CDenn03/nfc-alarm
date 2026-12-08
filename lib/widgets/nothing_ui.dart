@@ -7,10 +7,8 @@ import '../theme/nothing_colors.dart';
 import '../theme/nothing_motion.dart';
 import '../theme/nothing_typography.dart';
 
-/// Emphasis levels for small status indicators.
 enum NothingTone { neutral, active, muted, alert }
 
-/// Rounded modular tile — the core building block of the interface.
 class NothingPanel extends StatelessWidget {
   const NothingPanel({
     super.key,
@@ -38,8 +36,6 @@ class NothingPanel extends StatelessWidget {
     return Material(
       color: color ?? NothingColors.surface,
       clipBehavior: Clip.antiAlias,
-      // Material cross-fades colour and shape, so enabled/disabled and
-      // selected/unselected swaps animate instead of snapping.
       animationDuration: NothingMotion.of(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(radius),
@@ -59,7 +55,6 @@ class NothingPanel extends StatelessWidget {
   }
 }
 
-/// Uppercase technical heading with a signal dot, used above each module.
 class NothingSectionLabel extends StatelessWidget {
   const NothingSectionLabel(
     this.label, {
@@ -91,8 +86,6 @@ class NothingSectionLabel extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        // Both sides stay flexible so a long rule summary wraps instead of
-        // overflowing on a narrow screen or at a large text scale.
         Flexible(
           child: Text(
             label.toUpperCase(),
@@ -170,7 +163,6 @@ class NothingStatusPill extends StatelessWidget {
   }
 }
 
-/// Circular icon control with a guaranteed 48dp tap target.
 class NothingCircleButton extends StatelessWidget {
   const NothingCircleButton({
     super.key,
@@ -227,7 +219,6 @@ class NothingCircleButton extends StatelessWidget {
   }
 }
 
-/// Monday-first weekday rail. Each day stays an independent toggle.
 class NothingWeekdayRail extends StatelessWidget {
   const NothingWeekdayRail({
     super.key,
@@ -325,7 +316,6 @@ class _WeekdayCell extends StatelessWidget {
   }
 }
 
-/// Selectable pill used for tags, locations, and snooze lengths.
 class NothingChoicePill extends StatelessWidget {
   const NothingChoicePill({
     super.key,
@@ -391,7 +381,6 @@ class NothingChoicePill extends StatelessWidget {
   }
 }
 
-/// Radiating dot ring shown while waiting for a physical tag.
 class NothingScanIndicator extends StatefulWidget {
   const NothingScanIndicator({super.key, this.size = 168});
 
@@ -416,7 +405,6 @@ class _NothingScanIndicatorState extends State<NothingScanIndicator>
 
   @override
   Widget build(BuildContext context) {
-    // Respect the platform "remove animations" accessibility setting.
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     if (reduceMotion) {
       _controller.stop();
@@ -442,11 +430,6 @@ class _NothingScanIndicatorState extends State<NothingScanIndicator>
   }
 }
 
-/// Uniform dot-matrix grid with an outward pulse, masked to a circle.
-///
-/// Dots keep a fixed grid position and near-constant size — only their tone
-/// changes — which is what reads as a dot-matrix display rather than a
-/// conventional spinner.
 class _DotPulsePainter extends CustomPainter {
   const _DotPulsePainter({required this.progress, required this.animating});
 
@@ -467,11 +450,10 @@ class _DotPulsePainter extends CustomPainter {
       for (var column = 0; column < _grid; column++) {
         final offset = Offset((column + 0.5) * cell, (row + 0.5) * cell);
         final distance = (offset - center).distance / maxDistance;
-        if (distance > 1) continue; // circular mask
+        if (distance > 1) continue;
 
         final double intensity;
         if (animating) {
-          // Rings travel outward from the centre dot.
           final wave = (distance - progress) % 1.0;
           intensity = math.pow(1 - wave, 5).toDouble().clamp(0.0, 1.0);
         } else {
@@ -499,10 +481,6 @@ class _DotPulsePainter extends CustomPainter {
   }
 }
 
-/// Placeholder tile shown while real content loads.
-///
-/// Skeletons are preferred over a bare spinner because they set layout
-/// expectations and read as meaningfully faster for the same wait.
 class NothingSkeletonPanel extends StatefulWidget {
   const NothingSkeletonPanel({super.key, this.height = 108, this.lines = 2});
 
@@ -578,10 +556,6 @@ class _NothingSkeletonPanelState extends State<NothingSkeletonPanel>
   }
 }
 
-/// Fades and lifts its child into place, optionally staggered by position.
-///
-/// Entrances stay inside the 200–300ms band; the stagger is capped so a long
-/// list never pushes the last item past the point where it feels sluggish.
 class NothingEntrance extends StatefulWidget {
   const NothingEntrance({
     super.key,
@@ -650,8 +624,6 @@ class _NothingEntranceState extends State<NothingEntrance>
   }
 }
 
-/// Shows [child] only once work has outlived [NothingMotion.spinnerDelay], so
-/// fast operations never flash a spinner.
 class NothingDelayedSpinner extends StatefulWidget {
   const NothingDelayedSpinner({super.key, this.child});
 

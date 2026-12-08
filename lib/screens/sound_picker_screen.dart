@@ -7,7 +7,6 @@ import '../theme/nothing_motion.dart';
 import '../theme/nothing_typography.dart';
 import '../widgets/nothing_ui.dart';
 
-/// What the user chose. [uri] null means "use the device default alarm sound".
 class SoundPickerResult {
   const SoundPickerResult({
     required this.uri,
@@ -19,9 +18,9 @@ class SoundPickerResult {
 
   final String? uri;
   final String displayName;
-  final double startPosition; // 0.0 to 1.0
-  final double endPosition; // 0.0 to 1.0
-  final double volume; // 0.0 to 1.0
+  final double startPosition;
+  final double endPosition;
+  final double volume;
 }
 
 class SoundPickerScreen extends StatefulWidget {
@@ -58,7 +57,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
   String? _previewingUri;
   bool _isPlaying = false;
 
-  // Playback controls for selected sound
   double _volume = 1.0;
   double _startPosition = 0.0;
   double _endPosition = 1.0;
@@ -74,7 +72,7 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
     _endPosition = widget.initialEndPosition;
     _playbackAnimController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 30), // Will be updated per sound
+      duration: const Duration(seconds: 30),
     );
     _playbackAnimController.addListener(_updatePlaybackPosition);
     _load();
@@ -99,8 +97,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
   }
 
   Future<void> _load() async {
-    // Don't set loading to true again if we already have sounds
-    // This allows showing cached data while refreshing
     if (_sounds.isEmpty) {
       setState(() {
         _loading = true;
@@ -156,7 +152,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
       return;
     }
 
-    // Stop any existing preview
     if (_previewingUri != null) {
       await widget.provider.stopSoundPreview();
     }
@@ -228,7 +223,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
       ),
       body: Column(
         children: [
-          // Search bar - always visible
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: TextField(
@@ -253,7 +247,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
           ),
           const SizedBox(height: 12),
 
-          // Filter chips - always visible
           SizedBox(
             height: 44,
             child: ListView(
@@ -278,7 +271,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
           ),
           const SizedBox(height: 14),
 
-          // Section header - always visible
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 22),
             child: Row(
@@ -301,10 +293,8 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
           ),
           const SizedBox(height: 10),
 
-          // Content area
           Expanded(child: _buildBody()),
 
-          // Playback controls panel - shown when a sound is being previewed
           if (_previewingUri != null) _buildPlaybackControls(),
         ],
       ),
@@ -312,18 +302,15 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
   }
 
   Widget _buildBody() {
-    // Show skeleton while loading
     if (_loading) {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: [
-          // Default option skeleton
           NothingEntrance(
             index: 0,
             child: const NothingSkeletonPanel(height: 56, lines: 1),
           ),
           const SizedBox(height: 10),
-          // Sound list skeletons
           for (var i = 1; i < 8; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -430,7 +417,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
                 ),
               ),
             ),
-        // Add padding for playback controls
         if (_previewingUri != null) const SizedBox(height: 180),
       ],
     );
@@ -470,7 +456,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Sound title and play/stop button
               Row(
                 children: [
                   Expanded(
@@ -510,7 +495,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
               ),
               const SizedBox(height: 16),
 
-              // Range selector
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -548,7 +532,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
               ),
               const SizedBox(height: 12),
 
-              // Volume slider
               Row(
                 children: [
                   Icon(
@@ -577,7 +560,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
                         value: _volume,
                         onChanged: (value) async {
                           setState(() => _volume = value);
-                          // Update preview volume if playing
                           if (_isPlaying) {
                             await widget.provider
                                 .setPreviewVolume(_volume);
@@ -600,7 +582,6 @@ class _SoundPickerScreenState extends State<SoundPickerScreen>
               ),
               const SizedBox(height: 16),
 
-              // Select button
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
@@ -728,7 +709,6 @@ class _SortButton extends StatelessWidget {
   }
 }
 
-/// Custom range slider for selecting a section of the song
 class _RangeSliderWidget extends StatelessWidget {
   const _RangeSliderWidget({
     required this.start,
@@ -762,7 +742,6 @@ class _RangeSliderWidget extends StatelessWidget {
             activeColor: NothingColors.red,
             inactiveColor: NothingColors.outline,
           ),
-          // Playback position indicator
           if (currentPosition != null)
             Positioned(
               left: (currentPosition! * (MediaQuery.of(context).size.width - 64)),

@@ -2,20 +2,11 @@ import 'dart:math';
 
 import 'recurrence.dart';
 
-/// How the ringing UI lets the user stop the alarm.
-///
 /// Wire format matches Pigeon/Kotlin `dismissPolicy` ints.
 enum DismissPolicy {
-  /// Plain dismiss button — no NFC, no puzzle.
   standard,
-
-  /// Every required NFC tag must be tapped. No puzzle escape hatch.
   nfcRequired,
-
-  /// NFC tags required, with an explicit math-puzzle alternate route.
   nfcWithPuzzleFallback,
-
-  /// Math puzzle is the primary dismissal action.
   puzzleOnly,
 }
 
@@ -42,7 +33,6 @@ DismissPolicy dismissPolicyFromCode(int code) {
   return DismissPolicy.values[code];
 }
 
-/// Vibration pattern presets
 enum VibrationPattern {
   standard,
   gentle,
@@ -101,15 +91,15 @@ class Alarm {
   final String id;
   final int hour;
   final int minute;
-  final List<bool> repeatDays; // 7 entries, Mon..Sun
+  final List<bool> repeatDays;
   final bool enabled;
   final String? soundUri;
-  final double soundVolume; // 0.0 to 1.0
-  final double soundStartPosition; // 0.0 to 1.0
-  final double soundEndPosition; // 0.0 to 1.0
+  final double soundVolume;
+  final double soundStartPosition;
+  final double soundEndPosition;
   final bool vibrate;
   final VibrationPattern vibrationPattern;
-  final double vibrationIntensity; // 0.0 to 1.0
+  final double vibrationIntensity;
   final String label;
   final List<String> requiredTagIds;
   final DismissPolicy dismissPolicy;
@@ -125,7 +115,6 @@ class Alarm {
 
   bool get usesPuzzlePrimary => dismissPolicy == DismissPolicy.puzzleOnly;
 
-  /// Recurrence rule. [repeatDays] applies to weekly and every-N-weeks.
   final RecurrenceKind recurrenceKind;
   final int intervalWeeks;
   final int nthOfMonth;
@@ -133,8 +122,7 @@ class Alarm {
   final int dayOfMonth;
   final int anchorEpochDay;
 
-  /// Local epoch day of a single skipped occurrence ("off for today").
-  /// 0 means not skipping. The alarm stays enabled and resumes afterwards.
+  /// Local epoch day of one skipped occurrence; 0 = none. Alarm stays enabled.
   final int skipDateEpochDay;
 
   bool get isRecurring => switch (recurrenceKind) {
@@ -152,7 +140,6 @@ class Alarm {
   bool get isSkippingNext =>
       enabled && skipDateEpochDay > 0 && skipDateEpochDay >= todayEpochDay();
 
-  /// Short state word for the UI: never relies on colour alone.
   String get stateLabel {
     if (!enabled) return 'OFF';
     if (!isSkippingNext) return 'ON';
@@ -166,7 +153,6 @@ class Alarm {
     return 'OFF ${kDayLabels[date.weekday - 1].toUpperCase()}';
   }
 
-  /// Ordering rank: active, then skipped, then disabled.
   int get sortRank {
     if (!enabled) return 2;
     if (isSkippingNext) return 1;
@@ -270,7 +256,6 @@ String repeatSummary(List<bool> days) {
   return on.map((i) => kDayLabels[i]).join(', ');
 }
 
-/// Human summary of an alarm's full recurrence rule.
 String scheduleSummary(Alarm alarm) {
   switch (alarm.recurrenceKind) {
     case RecurrenceKind.once:
@@ -296,9 +281,10 @@ String scheduleSummary(Alarm alarm) {
 String formatTime(int hour, int minute) =>
     '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 
-/// Local epoch day for "today", used for skip bookkeeping.
-int todayEpochDay() {
-  final now = DateTime.now();
-  return DateTime.utc(now.year, now.month, now.day).millisecondsSinceEpoch ~/
+int todayEpochDay() => epochDayOfLocal(DateTime.now());
+
+int epochDayOfLocal(DateTime dateTime) {
+  final local = dateTime.toLocal();
+  return DateTime.utc(local.year, local.month, local.day).millisecondsSinceEpoch ~/
       Duration.millisecondsPerDay;
 }

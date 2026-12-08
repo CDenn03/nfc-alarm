@@ -1,19 +1,6 @@
 package dev.cdenn.nearfield.core
 
-/**
- * Pure session state for one ringing/snoozed alarm occurrence.
- *
- * Android-free so logic-tests can compile it. Persistence and the concurrent
- * queue live in [dev.cdenn.nearfield.data.AlarmSessionStore]; the ringing
- * Activity/Service must load from the store rather than inventing a
- * plain-dismiss UI when process state is empty.
- *
- * Concurrent strategy (documented + tested):
- * - At most one RINGING session is active.
- * - Additional fires are durable-queued (FIFO by trigger time).
- * - Completing or snoozing the active session promotes the next queued fire.
- * - Snooze resets NFC tap progress (existing product behaviour).
- */
+// At most one RINGING session; extra fires FIFO-queued; dismiss/snooze promotes next.
 data class AlarmSessionRecord(
     val sessionId: String,
     val alarmId: String,
@@ -67,7 +54,6 @@ data class AlarmSessionRecord(
         return tappedTagIds.toSet().containsAll(requiredTagIds)
     }
 
-    /** Records a tap. Wrong tags leave the session unchanged. */
     fun withTap(uuid: String): Pair<AlarmSessionRecord, TapOutcome> {
         if (!requiresNfc) return this to TapOutcome.NOT_APPLICABLE
         if (uuid !in requiredTagIds) return this to TapOutcome.WRONG_TAG
@@ -275,8 +261,6 @@ object AlarmSession {
     fun remaining(): List<String> = current?.remainingTagIds() ?: emptyList()
 
     fun isComplete(): Boolean = current?.isNfcComplete() == true
-
-    // ---- Compatibility helpers used by older tests ----
 
     fun begin(id: String?, required: List<String>) {
         if (id == null) {

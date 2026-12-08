@@ -5,7 +5,6 @@ import dev.cdenn.nearfield.model.Alarm
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** JSON/SharedPreferences alarm store. Source of truth for scheduling. */
 class AlarmStore(context: Context) {
 
     private val prefs =
@@ -125,7 +124,6 @@ class AlarmStore(context: Context) {
         const val PREFS = "near_field_store"
         const val KEY = "alarms_json"
 
-        /** 1 = weekday-only, 2 = recurrence, 3 = dismiss policy + sound/vibration. */
         const val SCHEMA_VERSION = 3
     }
 }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Core colors for the Nothing-inspired visual system.
 abstract final class NothingColors {
   static const canvas = Color(0xFFE4E8EB);
   static const surface = Color(0xFFF8F8F6);
@@ -19,7 +18,6 @@ abstract final class NothingColors {
   static const white = Color(0xFFFFFFFF);
 }
 
-/// Shared geometry used by tiles and controls.
 abstract final class NothingGeometry {
   static const radiusSmall = 10.0;
   static const radiusMedium = 16.0;

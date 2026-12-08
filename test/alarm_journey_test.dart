@@ -25,7 +25,6 @@ void main() {
 
   test('AlarmDto round-trips new persisted fields through mapping', () {
     final channel = NativeChannel();
-    // Exercise private mapping via public DTO construction + domain rebuild pattern.
     final dto = AlarmDto(
       id: 'id-1',
       hour: 7,
@@ -53,7 +52,6 @@ void main() {
       soundUri: 'content://tone',
     );
 
-    // Rebuild domain the same way NativeChannel does.
     final alarm = Alarm(
       id: dto.id,
       hour: dto.hour,
@@ -83,5 +81,29 @@ void main() {
     expect(alarm.dismissPolicy, DismissPolicy.nfcWithPuzzleFallback);
     expect(alarm.soundUri, 'content://tone');
     expect(channel, isNotNull);
+  });
+
+  test('editing a disabled alarm preserves enabled via copyWith', () {
+    final disabled = Alarm.blank().copyWith(enabled: false, label: 'Night');
+    final saved = disabled.copyWith(
+      hour: 8,
+      minute: 30,
+      label: 'Night edited',
+      enabled: disabled.enabled,
+    );
+    expect(saved.enabled, isFalse);
+    expect(saved.hour, 8);
+    expect(saved.minute, 30);
+  });
+
+  test('isSkippingNext uses the skip day, not only today', () {
+    final tomorrow = todayEpochDay() + 1;
+    final skipping = Alarm.blank().copyWith(
+      enabled: true,
+      skipDateEpochDay: tomorrow,
+    );
+    expect(skipping.isSkippingNext, isTrue);
+    expect(skipping.stateLabel, 'OFF TOMORROW');
+    expect(epochDayOfLocal(DateTime.now().add(const Duration(days: 1))), tomorrow);
   });
 }

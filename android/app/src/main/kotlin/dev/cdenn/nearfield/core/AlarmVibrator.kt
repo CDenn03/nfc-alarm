@@ -7,10 +7,6 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import dev.cdenn.nearfield.model.Alarm
 
-/**
- * Repeating vibration for the active alarm, using the configured pattern and
- * intensity. minSdk 26 guarantees VibrationEffect; VibratorManager on API 31+.
- */
 class AlarmVibrator(context: Context) {
 
     private val vibrator: Vibrator =
@@ -42,7 +38,7 @@ class AlarmVibrator(context: Context) {
             Alarm.VIBRATION_HEARTBEAT -> longArrayOf(0, 150, 150, 150, 600)
             Alarm.VIBRATION_CRESCENDO -> longArrayOf(0, 120, 280, 200, 260, 320, 220, 450, 180)
             Alarm.VIBRATION_PULSE -> longArrayOf(0, 300, 200, 300, 200, 300, 500)
-            else -> longArrayOf(0, 500, 500) // standard
+            else -> longArrayOf(0, 500, 500)
         }
 
         fun amplitudesFor(timings: LongArray, intensity: Double): IntArray {

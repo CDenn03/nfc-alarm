@@ -3,10 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/nothing_colors.dart';
 
-/// Original Near Field dotted clock + NFC brand mark.
-///
-/// Its 108-unit geometry is generated from the same coordinate source as the
-/// SVG and Android assets, including the optical centering correction.
 class NearFieldMark extends StatelessWidget {
   const NearFieldMark({
     super.key,
@@ -41,8 +37,6 @@ class NearFieldMark extends StatelessWidget {
   }
 }
 
-/// A readable two-row dotted Near Field wordmark for sparse brand surfaces.
-/// The words are separate centered rows, not a split combined-dot string.
 class NearFieldStackedWordmark extends StatelessWidget {
   const NearFieldStackedWordmark({
     super.key,

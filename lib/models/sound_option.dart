@@ -24,7 +24,6 @@ class SoundOption {
   final SoundKind kind;
 }
 
-/// Sort orders offered by the sound browser.
 enum SoundSort { nameAsc, nameDesc, kind }
 
 String soundSortLabel(SoundSort sort) => switch (sort) {

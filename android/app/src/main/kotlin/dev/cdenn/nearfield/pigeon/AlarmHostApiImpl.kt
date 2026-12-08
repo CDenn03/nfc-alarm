@@ -104,6 +104,8 @@ class AlarmHostApiImpl(
 
     override fun previewSound(uri: String, volume: Double) = sounds.preview(uri, volume)
 
+    override fun setPreviewVolume(volume: Double) = sounds.setPreviewVolume(volume)
+
     override fun stopSoundPreview() = sounds.stopPreview()
 
     override fun testVibration(patternCode: Long, intensity: Double) =
