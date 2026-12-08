@@ -67,16 +67,26 @@ class _AlarmListScreenState extends State<AlarmListScreen>
 
     if (result.deleted) {
       await widget.alarmProvider.delete(result.alarm.id);
-    } else {
-      await widget.alarmProvider.save(result.alarm);
-      if (!mounted) return;
-      final next = await widget.alarmProvider.nextTrigger(result.alarm);
-      if (!mounted || next == null) return;
-      final label = _formatNextOccurrence(next);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Next alarm: $label')),
-      );
+      return;
     }
+
+    try {
+      await widget.alarmProvider.save(result.alarm);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(_scheduleErrorMessage(error))),
+      );
+      await _openEditor(result.alarm);
+      return;
+    }
+    if (!mounted) return;
+    final next = await widget.alarmProvider.nextTrigger(result.alarm);
+    if (!mounted || next == null) return;
+    final label = _formatNextOccurrence(next);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Next alarm: $label')),
+    );
   }
 
   String _formatNextOccurrence(DateTime next) {
@@ -352,7 +362,16 @@ class _AlarmSection extends StatelessWidget {
               child: AlarmListItem(
                 alarm: alarms[i],
                 onTap: () => onTap(alarms[i]),
-                onToggle: (enabled) => provider.setEnabled(alarms[i], enabled),
+                onToggle: (enabled) async {
+                  try {
+                    await provider.setEnabled(alarms[i], enabled);
+                  } catch (error) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(_scheduleErrorMessage(error))),
+                    );
+                  }
+                },
                 onToggleSkip: (skip) => provider.setSkipNext(alarms[i], skip),
               ),
             ),
@@ -416,7 +435,7 @@ class _PermissionBanner extends StatelessWidget {
         ),
       if (!provider.exactAlarmsOk)
         (
-          'Exact alarms are off — the status-bar alarm icon may not show (alarms still fire).',
+          'Exact alarms are off — new or edited alarms cannot be scheduled until this is allowed.',
           provider.openExactAlarmSettings,
         ),
     ];
@@ -464,6 +483,20 @@ class _PermissionBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+String _scheduleErrorMessage(Object error) {
+  final text = error.toString();
+  if (text.contains('Exact alarm')) {
+    return 'Allow exact alarms in system settings, then save again.';
+  }
+  if (text.contains('weekday')) {
+    return 'Select at least one weekday for this repeat rule.';
+  }
+  if (text.contains('ringing')) {
+    return 'Dismiss the ringing alarm before editing it.';
+  }
+  return 'Could not save alarm.';
 }
 
 class _SlidePageRoute<T> extends PageRouteBuilder<T> {

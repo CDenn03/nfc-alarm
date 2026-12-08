@@ -206,6 +206,17 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
   }
 
   Future<void> _save() async {
+    if ((_recurrenceKind == RecurrenceKind.weekly ||
+            _recurrenceKind == RecurrenceKind.everyNWeeks) &&
+        !_repeatDays.any((day) => day)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Select at least one weekday for this repeat rule.'),
+        ),
+      );
+      return;
+    }
+
     if (_dismissPolicy == DismissPolicy.nfcRequired ||
         _dismissPolicy == DismissPolicy.nfcWithPuzzleFallback) {
       if (_requiredTagIds.isEmpty) {

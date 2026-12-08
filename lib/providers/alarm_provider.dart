@@ -113,6 +113,7 @@ class AlarmProvider extends ChangeNotifier {
       await _channel.setEnabled(alarm.id, enabled);
     } catch (_) {
       _alarms = previousAlarms;
+      exactAlarmsOk = await _channel.canScheduleExact();
       notifyListeners();
       rethrow;
     }
