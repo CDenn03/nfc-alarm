@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Native ringing UI (Phase 4). No Flutter at fire time. Sections toggle by
-     visibility: tag-dismiss vs. simple button, plus a puzzle panel. -->
+<!-- Native ringing UI. Sections toggle by visibility across the start→resolve journey. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -15,10 +14,10 @@
         android:padding="28dp">
 
         <TextView
-            android:id="@+id/alarmTime"
+            android:id="@+id/currentTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="24dp"
             android:textColor="#FFFFFF"
             android:textSize="64sp"
             android:textStyle="bold"
@@ -33,6 +32,28 @@
             android:textSize="18sp"
             android:text="Alarm" />
 
+        <TextView
+            android:id="@+id/primaryInstruction"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:text="Alarm started" />
+
+        <TextView
+            android:id="@+id/statusMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:textColor="#FFB74D"
+            android:textSize="15sp"
+            android:text=""
+            android:visibility="gone" />
+
         <!-- Tag-dismiss section -->
         <LinearLayout
             android:id="@+id/tagGroup"
@@ -40,7 +61,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center_horizontal"
-            android:layout_marginTop="40dp"
+            android:layout_marginTop="28dp"
             android:visibility="gone">
 
             <TextView
@@ -62,6 +83,7 @@
                 android:text="Tap: —" />
 
             <TextView
+                android:id="@+id/nfcHint"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
@@ -91,9 +113,19 @@
             android:visibility="gone">
 
             <TextView
+                android:id="@+id/puzzleIntro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="#C7C7CC"
+                android:textSize="14sp"
+                android:text="Solve this puzzle to dismiss the alarm" />
+
+            <TextView
                 android:id="@+id/puzzleExpression"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
                 android:textColor="#FFFFFF"
                 android:textSize="28sp"
                 android:textStyle="bold"
@@ -133,9 +165,29 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Skip for now"
+                android:text="Back to NFC"
                 android:visibility="gone"
                 style="?android:attr/borderlessButtonStyle" />
+        </LinearLayout>
+
+        <!-- Resolution confirmation -->
+        <LinearLayout
+            android:id="@+id/resolutionGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:layout_marginTop="40dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/resolutionText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="#81C784"
+                android:textSize="20sp"
+                android:text="Alarm dismissed" />
         </LinearLayout>
 
         <!-- Footer actions -->
@@ -144,7 +196,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="40dp"
-            android:text="Can't find your tags?"
+            android:text="Use math puzzle instead"
             android:visibility="gone"
             style="?android:attr/borderlessButtonStyle" />
 
