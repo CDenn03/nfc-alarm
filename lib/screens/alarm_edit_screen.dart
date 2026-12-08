@@ -53,8 +53,10 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
   bool _isTestingVibration = false;
 
   late Set<String> _requiredTagIds;
+  late DismissPolicy _dismissPolicy;
   late bool _allowSnooze;
   late int _snoozeMinutes;
+  NfcStatus _nfcStatus = NfcStatus.ready;
 
   late RecurrenceKind _recurrenceKind;
   late int _intervalWeeks;
@@ -84,6 +86,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
     _soundStartPosition = a.soundStartPosition;
     _soundEndPosition = a.soundEndPosition;
     _requiredTagIds = a.requiredTagIds.toSet();
+    _dismissPolicy = a.dismissPolicy;
     _allowSnooze = a.allowSnooze;
     _snoozeMinutes = a.snoozeMinutes;
     _recurrenceKind = a.recurrenceKind;
@@ -120,10 +123,15 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
 
   Future<void> _loadTags() async {
     final tags = await widget.provider.availableTags();
+    NfcStatus status = NfcStatus.ready;
+    try {
+      status = await widget.provider.nfcAvailability();
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       _tags = tags;
       _tagsLoaded = true;
+      _nfcStatus = status;
     });
   }
 
@@ -183,7 +191,10 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
       if (!mounted) return;
       setState(() => _isTestingVibration = false);
     } else {
-      await widget.provider.testVibration(_vibrationPattern);
+      await widget.provider.testVibration(
+        _vibrationPattern,
+        intensity: _vibrationIntensity,
+      );
       if (!mounted) return;
       setState(() => _isTestingVibration = true);
       // Auto-stop after 3 seconds
@@ -196,12 +207,53 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
     }
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_dismissPolicy == DismissPolicy.nfcRequired ||
+        _dismissPolicy == DismissPolicy.nfcWithPuzzleFallback) {
+      if (_requiredTagIds.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Select at least one NFC tag for this dismiss policy.'),
+          ),
+        );
+        return;
+      }
+      if (_nfcStatus != NfcStatus.ready) {
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text('NFC not ready'),
+            content: Text(
+              _nfcStatus == NfcStatus.disabled
+                  ? 'NFC is turned off. You can still save, but this alarm cannot be dismissed with tags until NFC is enabled.'
+                  : 'This device has no NFC hardware. NFC dismiss will not work; choose another policy or add puzzle fallback.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Save anyway'),
+              ),
+            ],
+          ),
+        );
+        if (proceed != true) return;
+      }
+    }
+
     // Every-N-weeks needs a phase anchor; anchor to today on first save.
     final anchor =
         _recurrenceKind == RecurrenceKind.everyNWeeks && _anchorEpochDay <= 0
             ? _todayEpochDay()
             : _anchorEpochDay;
+
+    final tags = switch (_dismissPolicy) {
+      DismissPolicy.standard || DismissPolicy.puzzleOnly => <String>[],
+      _ => _requiredTagIds.toList(),
+    };
 
     final alarm = widget.alarm.copyWith(
       hour: _hour,
@@ -218,7 +270,8 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
       soundStartPosition: _soundStartPosition,
       soundEndPosition: _soundEndPosition,
       enabled: true,
-      requiredTagIds: _requiredTagIds.toList(),
+      requiredTagIds: tags,
+      dismissPolicy: _dismissPolicy,
       allowSnooze: _allowSnooze,
       snoozeMinutes: _snoozeMinutes,
       recurrenceKind: _recurrenceKind,
@@ -228,6 +281,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
       dayOfMonth: _dayOfMonth,
       anchorEpochDay: anchor,
     );
+    if (!mounted) return;
     Navigator.of(context).pop(AlarmEditResult(alarm));
   }
 
@@ -455,7 +509,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
             ),
             const SizedBox(height: 12),
 
-            // ---- Required NFC tags ----
+            // ---- Dismiss protocol ----
             _AnimatedSection(
               index: 3,
               controller: _entranceController,
@@ -465,17 +519,64 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
                   children: [
                     NothingSectionLabel(
                       'Dismiss protocol',
-                      trailing: '${_requiredTagIds.length} selected',
+                      trailing: dismissPolicyLabel(_dismissPolicy),
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Every selected tag must be tapped before the alarm stops.',
+                      dismissPolicyDescription(_dismissPolicy),
                       style: NothingTypography.bodySmall.copyWith(
                         color: NothingColors.inkMuted,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    _buildTagSelector(),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final policy in DismissPolicy.values)
+                          NothingChoicePill(
+                            label: dismissPolicyLabel(policy).toUpperCase(),
+                            selected: _dismissPolicy == policy,
+                            onTap: () => setState(() {
+                              _dismissPolicy = policy;
+                            }),
+                          ),
+                      ],
+                    ),
+                    if (_dismissPolicy == DismissPolicy.nfcRequired ||
+                        _dismissPolicy ==
+                            DismissPolicy.nfcWithPuzzleFallback) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        'Required tags (every selected tag must be tapped):',
+                        style: NothingTypography.bodySmall.copyWith(
+                          color: NothingColors.inkMuted,
+                        ),
+                      ),
+                      if (_nfcStatus != NfcStatus.ready) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          _nfcStatus == NfcStatus.disabled
+                              ? 'Warning: NFC is turned off on this device.'
+                              : 'Warning: this device has no NFC hardware.',
+                          style: NothingTypography.bodySmall.copyWith(
+                            color: NothingColors.red,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      _buildTagSelector(),
+                    ],
+                    if (_dismissPolicy ==
+                        DismissPolicy.nfcWithPuzzleFallback) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Solving the math puzzle is an alternate dismissal route and will be recorded as fallback use.',
+                        style: NothingTypography.bodySmall.copyWith(
+                          color: NothingColors.inkMuted,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

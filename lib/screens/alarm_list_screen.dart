@@ -26,14 +26,31 @@ class AlarmListScreen extends StatefulWidget {
   State<AlarmListScreen> createState() => _AlarmListScreenState();
 }
 
-class _AlarmListScreenState extends State<AlarmListScreen> {
+class _AlarmListScreenState extends State<AlarmListScreen>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.alarmProvider.load();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.alarmProvider.ensureNotificationPermission();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      widget.alarmProvider.load();
+      widget.alarmProvider.ensureNotificationPermission();
+      widget.tagProvider.refreshStatus();
+    }
   }
 
   Future<void> _openEditor([Alarm? existing]) async {
@@ -52,7 +69,26 @@ class _AlarmListScreenState extends State<AlarmListScreen> {
       await widget.alarmProvider.delete(result.alarm.id);
     } else {
       await widget.alarmProvider.save(result.alarm);
+      if (!mounted) return;
+      final next = await widget.alarmProvider.nextTrigger(result.alarm);
+      if (!mounted || next == null) return;
+      final label = _formatNextOccurrence(next);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Next alarm: $label')),
+      );
     }
+  }
+
+  String _formatNextOccurrence(DateTime next) {
+    final now = DateTime.now();
+    final time =
+        '${next.hour.toString().padLeft(2, '0')}:${next.minute.toString().padLeft(2, '0')}';
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(next.year, next.month, next.day);
+    if (day == today) return 'today at $time';
+    if (day == today.add(const Duration(days: 1))) return 'tomorrow at $time';
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return '${names[next.weekday - 1]} at $time';
   }
 
   void _openTags() {

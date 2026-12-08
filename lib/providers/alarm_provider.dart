@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/alarm.dart';
 import '../models/nfc_tag.dart';
 import '../models/sound_option.dart';
-import '../services/native_channel.dart';
+import '../services/native_channel.dart' show NativeChannel, TagDependency;
 
 class AlarmProvider extends ChangeNotifier {
   AlarmProvider(this._channel);
@@ -59,6 +59,8 @@ class AlarmProvider extends ChangeNotifier {
 
   Future<List<NfcTag>> availableTags() => _channel.getTags();
 
+  Future<NfcStatus> nfcAvailability() => _channel.nfcAvailability();
+
   Future<List<SoundOption>> listSounds() => _channel.listSounds();
   
   Future<void> previewSound(String uri, {double volume = 1.0}) => 
@@ -69,8 +71,16 @@ class AlarmProvider extends ChangeNotifier {
   
   Future<void> stopSoundPreview() => _channel.stopSoundPreview();
   
-  Future<void> testVibration(VibrationPattern pattern) => 
-      _channel.testVibration(pattern);
+  Future<void> testVibration(
+    VibrationPattern pattern, {
+    double intensity = 1.0,
+  }) =>
+      _channel.testVibration(pattern, intensity: intensity);
+
+  Future<DateTime?> nextTrigger(Alarm alarm) => _channel.nextTrigger(alarm);
+
+  Future<List<TagDependency>> alarmsRequiringTag(String uuid) =>
+      _channel.alarmsRequiringTag(uuid);
   
   Future<void> stopVibration() => _channel.stopVibration();
 

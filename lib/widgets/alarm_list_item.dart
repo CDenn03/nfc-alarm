@@ -132,12 +132,19 @@ class AlarmListItem extends StatelessWidget {
               runSpacing: 6,
               children: [
                 _Meta(scheduleSummary(alarm), color: secondary),
-                if (alarm.requiredTagIds.isNotEmpty)
+                if (alarm.requiresNfc)
                   _Meta(
                     '${alarm.requiredTagIds.length} '
-                    '${alarm.requiredTagIds.length == 1 ? 'tag' : 'tags'}',
+                    '${alarm.requiredTagIds.length == 1 ? 'tag' : 'tags'}'
+                    '${alarm.allowsPuzzleFallback ? ' + puzzle' : ''}',
                     color: secondary,
                     icon: Icons.nfc,
+                  )
+                else if (alarm.usesPuzzlePrimary)
+                  _Meta(
+                    'puzzle',
+                    color: secondary,
+                    icon: Icons.calculate_outlined,
                   ),
                 if (alarm.allowSnooze)
                   _Meta(

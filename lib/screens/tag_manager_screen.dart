@@ -165,6 +165,29 @@ class _TagManagerScreenState extends State<TagManagerScreen> {
   }
 
   Future<void> _confirmDelete(NfcTag tag) async {
+    final dependents = await widget.provider.alarmsRequiringTag(tag.uuid);
+    if (!mounted) return;
+    if (dependents.isNotEmpty) {
+      final names = dependents.map((d) => d.label).join(', ');
+      await showDialog<void>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('Tag in use'),
+          content: Text(
+            '"${tag.displayName}" is required by: $names.\n\n'
+            'Remove or replace this tag on those alarms before deleting it.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -186,7 +209,17 @@ class _TagManagerScreenState extends State<TagManagerScreen> {
         ],
       ),
     );
-    if (confirmed == true) await widget.provider.delete(tag.uuid);
+    if (confirmed == true) {
+      final ok = await widget.provider.delete(tag.uuid);
+      if (!mounted) return;
+      if (!ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not delete tag — alarms still require it.'),
+          ),
+        );
+      }
+    }
   }
 
   @override

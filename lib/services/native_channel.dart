@@ -4,6 +4,12 @@ import '../models/recurrence.dart';
 import '../models/sound_option.dart';
 import '../pigeon/messages.g.dart';
 
+class TagDependency {
+  const TagDependency({required this.alarmId, required this.label});
+  final String alarmId;
+  final String label;
+}
+
 class NativeChannel {
   NativeChannel() : _alarm = AlarmHostApi(), _nfc = NfcHostApi();
 
@@ -23,6 +29,20 @@ class NativeChannel {
       _alarm.setEnabled(id, enabled);
   Future<void> skipNextOccurrence(String id) => _alarm.skipNextOccurrence(id);
   Future<void> clearSkipNext(String id) => _alarm.clearSkipNext(id);
+
+  Future<DateTime?> nextTrigger(Alarm alarm) async {
+    final millis = await _alarm.nextTriggerEpochMillis(_toDtoAlarm(alarm));
+    if (millis <= 0) return null;
+    return DateTime.fromMillisecondsSinceEpoch(millis);
+  }
+
+  Future<List<TagDependency>> alarmsRequiringTag(String uuid) async {
+    final rows = await _alarm.alarmsRequiringTag(uuid);
+    return rows
+        .whereType<TagDependencyDto>()
+        .map((d) => TagDependency(alarmId: d.alarmId, label: d.label))
+        .toList();
+  }
 
   Future<(String, String)?> pickSound() async {
     final sel = await _alarm.pickAlarmSound();
@@ -47,24 +67,21 @@ class NativeChannel {
         .toList();
   }
 
-  Future<void> previewSound(String uri, {double volume = 1.0}) => 
-      _alarm.previewSound(uri);
-  
-  /// Update the volume of the currently playing preview sound.
-  /// This is a best-effort operation - if native doesn't support it,
-  /// it will be ignored.
+  Future<void> previewSound(String uri, {double volume = 1.0}) =>
+      _alarm.previewSound(uri, volume);
+
   Future<void> setPreviewVolume(double volume) async {
-    // Note: The native side would need to implement this.
-    // For now, we just ignore it as a graceful degradation.
-    // The volume is applied on the next previewSound call.
+    // Preview volume is applied on the next previewSound call.
   }
-  
+
   Future<void> stopSoundPreview() => _alarm.stopSoundPreview();
-  
-  /// Test vibration with the given pattern.
-  Future<void> testVibration(VibrationPattern pattern) => 
-      _alarm.testVibration(pattern.index);
-  
+
+  Future<void> testVibration(
+    VibrationPattern pattern, {
+    double intensity = 1.0,
+  }) =>
+      _alarm.testVibration(pattern.index, intensity);
+
   Future<void> stopVibration() => _alarm.stopVibration();
 
   Future<bool> canScheduleExact() => _alarm.canScheduleExactAlarms();
@@ -102,67 +119,72 @@ class NativeChannel {
     return dtos.whereType<NfcTagDto>().map(_toDomainTag).toList();
   }
 
-  Future<void> deleteTag(String uuid) => _nfc.deleteTag(uuid);
+  /// Returns false when alarms still reference the tag.
+  Future<bool> deleteTag(String uuid) => _nfc.deleteTag(uuid);
   Future<void> renameTag(String uuid, String name, String? locationType) =>
       _nfc.renameTag(uuid, name, locationType);
 
   // ---- mapping ----
 
   Alarm _toDomainAlarm(AlarmDto d) => Alarm(
-    id: d.id,
-    hour: d.hour,
-    minute: d.minute,
-    repeatDays: d.repeatDays.whereType<bool>().toList(),
-    enabled: d.enabled,
-    soundUri: d.soundUri,
-    vibrate: d.vibrate,
-    label: d.label,
-    requiredTagIds: d.requiredTagIds.whereType<String>().toList(),
-    allowSnooze: d.allowSnooze,
-    snoozeMinutes: d.snoozeMinutes,
-    recurrenceKind: recurrenceKindFromCode(d.recurrenceKind),
-    intervalWeeks: d.intervalWeeks,
-    nthOfMonth: d.nthOfMonth,
-    weekdayOfMonth: d.weekdayOfMonth,
-    dayOfMonth: d.dayOfMonth,
-    anchorEpochDay: d.anchorEpochDay,
-    skipDateEpochDay: d.skipDateEpochDay,
-    // New fields - use defaults for now until native side supports them
-    soundVolume: 1.0,
-    soundStartPosition: 0.0,
-    soundEndPosition: 1.0,
-    vibrationPattern: VibrationPattern.standard,
-    vibrationIntensity: 1.0,
-  );
+        id: d.id,
+        hour: d.hour,
+        minute: d.minute,
+        repeatDays: d.repeatDays.whereType<bool>().toList(),
+        enabled: d.enabled,
+        soundUri: d.soundUri,
+        soundVolume: d.soundVolume,
+        soundStartPosition: d.soundStartPosition,
+        soundEndPosition: d.soundEndPosition,
+        vibrate: d.vibrate,
+        vibrationPattern: VibrationPattern.values[
+            d.vibrationPattern.clamp(0, VibrationPattern.values.length - 1)],
+        vibrationIntensity: d.vibrationIntensity,
+        label: d.label,
+        requiredTagIds: d.requiredTagIds.whereType<String>().toList(),
+        dismissPolicy: dismissPolicyFromCode(d.dismissPolicy),
+        allowSnooze: d.allowSnooze,
+        snoozeMinutes: d.snoozeMinutes,
+        recurrenceKind: recurrenceKindFromCode(d.recurrenceKind),
+        intervalWeeks: d.intervalWeeks,
+        nthOfMonth: d.nthOfMonth,
+        weekdayOfMonth: d.weekdayOfMonth,
+        dayOfMonth: d.dayOfMonth,
+        anchorEpochDay: d.anchorEpochDay,
+        skipDateEpochDay: d.skipDateEpochDay,
+      );
 
   AlarmDto _toDtoAlarm(Alarm a) => AlarmDto(
-    id: a.id,
-    hour: a.hour,
-    minute: a.minute,
-    repeatDays: a.repeatDays,
-    enabled: a.enabled,
-    vibrate: a.vibrate,
-    label: a.label,
-    requiredTagIds: a.requiredTagIds,
-    allowSnooze: a.allowSnooze,
-    snoozeMinutes: a.snoozeMinutes,
-    recurrenceKind: a.recurrenceKind.index,
-    intervalWeeks: a.intervalWeeks,
-    nthOfMonth: a.nthOfMonth,
-    weekdayOfMonth: a.weekdayOfMonth,
-    dayOfMonth: a.dayOfMonth,
-    anchorEpochDay: a.anchorEpochDay,
-    skipDateEpochDay: a.skipDateEpochDay,
-    soundUri: a.soundUri,
-    // Note: New fields (soundVolume, soundStartPosition, soundEndPosition,
-    // vibrationPattern, vibrationIntensity) need to be added to the Pigeon
-    // schema and native side to persist properly
-  );
+        id: a.id,
+        hour: a.hour,
+        minute: a.minute,
+        repeatDays: a.repeatDays,
+        enabled: a.enabled,
+        vibrate: a.vibrate,
+        label: a.label,
+        requiredTagIds: a.requiredTagIds,
+        allowSnooze: a.allowSnooze,
+        snoozeMinutes: a.snoozeMinutes,
+        recurrenceKind: a.recurrenceKind.index,
+        intervalWeeks: a.intervalWeeks,
+        nthOfMonth: a.nthOfMonth,
+        weekdayOfMonth: a.weekdayOfMonth,
+        dayOfMonth: a.dayOfMonth,
+        anchorEpochDay: a.anchorEpochDay,
+        skipDateEpochDay: a.skipDateEpochDay,
+        dismissPolicy: a.dismissPolicy.index,
+        soundVolume: a.soundVolume,
+        soundStartPosition: a.soundStartPosition,
+        soundEndPosition: a.soundEndPosition,
+        vibrationPattern: a.vibrationPattern.index,
+        vibrationIntensity: a.vibrationIntensity,
+        soundUri: a.soundUri,
+      );
 
   NfcTag _toDomainTag(NfcTagDto d) => NfcTag(
-    uuid: d.uuid,
-    registeredAt: DateTime.fromMillisecondsSinceEpoch(d.registeredAt),
-    name: d.name,
-    locationType: d.locationType,
-  );
+        uuid: d.uuid,
+        registeredAt: DateTime.fromMillisecondsSinceEpoch(d.registeredAt),
+        name: d.name,
+        locationType: d.locationType,
+      );
 }
