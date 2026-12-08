@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:near_field/models/alarm.dart';
-import 'package:near_field/models/recurrence.dart';
-import 'package:near_field/pigeon/messages.g.dart';
-import 'package:near_field/services/native_channel.dart';
+import 'package:near_field/features/alarms/domain/alarm.dart';
+import 'package:near_field/features/alarms/domain/recurrence.dart';
+import 'package:near_field/shared/pigeon/messages.g.dart';
+import 'package:near_field/shared/platform/native_channel.dart';
 
 void main() {
   test('dismiss policy helpers', () {

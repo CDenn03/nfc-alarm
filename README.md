@@ -17,16 +17,15 @@ flutter analyze
 flutter run
 ```
 
-Pigeon generates the typed Flutter/Android bridge at `lib/pigeon/messages.g.dart` and `android/app/src/main/kotlin/dev/cdenn/nearfield/pigeon/Messages.g.kt`. Re-run it whenever `pigeons/messages.dart` changes.
+Pigeon generates the typed Flutter/Android bridge at `lib/shared/pigeon/messages.g.dart` and `android/app/src/main/kotlin/dev/cdenn/nearfield/pigeon/Messages.g.kt`. Re-run it whenever `pigeons/messages.dart` changes.
 
 ## Structure
 
-- `lib/main.dart` is the composition root: it creates one `NativeChannel` and injects app-scoped alarm and tag providers.
-- `lib/screens/` contains UI and local form state.
-- `lib/providers/` contains `ChangeNotifier` UI state and user actions.
-- `lib/services/native_channel.dart` is the sole Dart adapter over generated Pigeon APIs.
-- `android/app/src/main/kotlin/dev/cdenn/nearfield/core/` owns alarm lifecycle and NFC operations.
-- `android/app/src/main/kotlin/dev/cdenn/nearfield/data/` owns Android persistence.
+- `lib/main.dart` / `lib/app/` is the composition root: one `NativeChannel`, alarm and tag providers.
+- `lib/features/` owns product capabilities (alarms, tags).
+- `lib/shared/platform/native_channel.dart` is the sole Dart adapter over generated Pigeon APIs.
+- `lib/shared/ui/` holds theme and design-system widgets.
+- `android/app/src/main/kotlin/dev/cdenn/nearfield/` owns Android alarm, NFC, and persistence code.
 - `pigeons/messages.dart` defines the cross-platform contract.
 
 The app deliberately avoids a state-management or dependency-injection package. Constructor injection and `ListenableBuilder` are sufficient for this app's small state surface.

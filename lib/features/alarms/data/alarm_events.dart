@@ -1,5 +1,5 @@
-import '../pigeon/messages.g.dart';
-import '../providers/alarm_provider.dart';
+import '../../../shared/pigeon/messages.g.dart';
+import '../presentation/alarm_provider.dart';
 
 class AlarmEvents extends AlarmFlutterApi {
   AlarmEvents(this._provider);

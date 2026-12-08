@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../models/nfc_tag.dart';
-import 'nothing_ui.dart';
+import '../../../shared/ui/nothing_ui.dart';
+import '../domain/nfc_tag.dart';
 
 class TagSuggestionChip extends StatelessWidget {
   const TagSuggestionChip({

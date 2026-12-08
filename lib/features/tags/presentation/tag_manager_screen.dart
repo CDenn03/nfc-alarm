@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../models/nfc_tag.dart';
-import '../providers/tag_provider.dart';
-import '../theme/nothing_colors.dart';
-import '../theme/nothing_typography.dart';
-import '../widgets/dot_matrix_text.dart';
-import '../widgets/nothing_ui.dart';
+import '../../../shared/ui/dot_matrix_text.dart';
+import '../../../shared/ui/nothing_colors.dart';
+import '../../../shared/ui/nothing_typography.dart';
+import '../../../shared/ui/nothing_ui.dart';
+import '../domain/nfc_tag.dart';
+import 'tag_provider.dart';
 import 'tag_register_screen.dart';
 
 String tagLocationLabel(String? type) {

@@ -1,6 +1,9 @@
 import 'dart:math';
 
+import '../../../shared/ui/day_labels.dart';
 import 'recurrence.dart';
+
+export '../../../shared/ui/day_labels.dart';
 
 /// Wire format matches Pigeon/Kotlin `dismissPolicy` ints.
 enum DismissPolicy {
@@ -232,17 +235,6 @@ class Alarm {
     return '$ts-$suffix';
   }
 }
-
-const List<String> kDayLabels = [
-  'Mon',
-  'Tue',
-  'Wed',
-  'Thu',
-  'Fri',
-  'Sat',
-  'Sun',
-];
-const List<String> kDayInitials = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 String repeatSummary(List<bool> days) {
   final on = <int>[

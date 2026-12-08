@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/alarm.dart';
-import '../models/nfc_tag.dart';
-import '../models/sound_option.dart';
-import '../services/native_channel.dart' show NativeChannel, TagDependency;
+import '../../../shared/platform/native_channel.dart'
+    show NativeChannel, TagDependency;
+import '../../tags/domain/nfc_tag.dart';
+import '../domain/alarm.dart';
+import '../domain/sound_option.dart';
 
 class AlarmProvider extends ChangeNotifier {
   AlarmProvider(this._channel);

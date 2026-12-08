@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
-import '../models/alarm.dart';
-import '../providers/alarm_provider.dart';
-import '../providers/tag_provider.dart';
-import '../theme/nothing_colors.dart';
-import '../theme/nothing_motion.dart';
-import '../theme/nothing_typography.dart';
-import '../widgets/alarm_list_item.dart';
-import '../widgets/near_field_mark.dart';
-import '../widgets/nothing_ui.dart';
+import '../../../shared/ui/near_field_mark.dart';
+import '../../../shared/ui/nothing_colors.dart';
+import '../../../shared/ui/nothing_motion.dart';
+import '../../../shared/ui/nothing_typography.dart';
+import '../../../shared/ui/nothing_ui.dart';
+import '../../../shared/ui/slide_page_route.dart';
+import '../../tags/presentation/tag_manager_screen.dart';
+import '../../tags/presentation/tag_provider.dart';
+import '../domain/alarm.dart';
 import 'alarm_edit_screen.dart';
-import 'tag_manager_screen.dart';
+import 'alarm_list_item.dart';
+import 'alarm_provider.dart';
 
 class AlarmListScreen extends StatefulWidget {
   const AlarmListScreen({
@@ -55,7 +56,7 @@ class _AlarmListScreenState extends State<AlarmListScreen>
 
   Future<void> _openEditor([Alarm? existing]) async {
     final result = await Navigator.of(context).push<AlarmEditResult>(
-      _SlidePageRoute(
+      SlidePageRoute(
         builder: (_) => AlarmEditScreen(
           provider: widget.alarmProvider,
           alarm: existing ?? Alarm.blank(),
@@ -103,7 +104,7 @@ class _AlarmListScreenState extends State<AlarmListScreen>
 
   void _openTags() {
     Navigator.of(context).push(
-      _SlidePageRoute(
+      SlidePageRoute(
         builder: (_) => TagManagerScreen(provider: widget.tagProvider),
       ),
     );
@@ -499,41 +500,3 @@ String _scheduleErrorMessage(Object error) {
   return 'Could not save alarm.';
 }
 
-class _SlidePageRoute<T> extends PageRouteBuilder<T> {
-  _SlidePageRoute({required this.builder})
-    : super(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            builder(context),
-        transitionDuration: NothingMotion.emphasized,
-        reverseTransitionDuration: NothingMotion.standard,
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          if (MediaQuery.disableAnimationsOf(context)) {
-            return child;
-          }
-
-          final curvedAnimation = CurvedAnimation(
-            parent: animation,
-            curve: NothingMotion.curve,
-            reverseCurve: NothingMotion.curveIn,
-          );
-
-          return SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(1.0, 0.0),
-              end: Offset.zero,
-            ).animate(curvedAnimation),
-            child: FadeTransition(
-              opacity: Tween<double>(begin: 0.0, end: 1.0).animate(
-                CurvedAnimation(
-                  parent: animation,
-                  curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
-                ),
-              ),
-              child: child,
-            ),
-          );
-        },
-      );
-
-  final WidgetBuilder builder;
-}

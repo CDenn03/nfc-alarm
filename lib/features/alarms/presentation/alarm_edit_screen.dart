@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../models/alarm.dart';
-import '../models/nfc_tag.dart';
-import '../models/recurrence.dart';
-import '../providers/alarm_provider.dart';
-import '../services/clock_format.dart';
-import '../theme/nothing_colors.dart';
-import '../theme/nothing_motion.dart';
-import '../theme/nothing_typography.dart';
-import '../widgets/dot_matrix_text.dart';
-import '../widgets/nothing_time_picker.dart';
-import '../widgets/nothing_ui.dart';
+import '../../../shared/platform/clock_format.dart';
+import '../../../shared/ui/dot_matrix_text.dart';
+import '../../../shared/ui/nothing_colors.dart';
+import '../../../shared/ui/nothing_motion.dart';
+import '../../../shared/ui/nothing_time_picker.dart';
+import '../../../shared/ui/nothing_typography.dart';
+import '../../../shared/ui/nothing_ui.dart';
+import '../../../shared/ui/slide_page_route.dart';
+import '../../tags/domain/nfc_tag.dart';
+import '../domain/alarm.dart';
+import '../domain/recurrence.dart';
+import 'alarm_provider.dart';
 import 'sound_picker_screen.dart';
+import 'widgets/dismiss_policy_section.dart';
+import 'widgets/recurrence_controls.dart';
 
 class AlarmEditResult {
   const AlarmEditResult(this.alarm, {this.deleted = false});
@@ -156,7 +159,7 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
 
   Future<void> _pickSound() async {
     final result = await Navigator.of(context).push<SoundPickerResult>(
-      _SlidePageRoute(
+      SlidePageRoute(
         builder: (_) => SoundPickerScreen(
           provider: widget.provider,
           selectedUri: _soundUri,
@@ -314,7 +317,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
   void _setKind(RecurrenceKind kind) {
     setState(() {
       _recurrenceKind = kind;
-      // Weekday-based rules need at least one day to be meaningful.
       if ((kind == RecurrenceKind.weekly ||
               kind == RecurrenceKind.everyNWeeks) &&
           !_repeatDays.any((day) => day)) {
@@ -322,11 +324,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
       }
     });
   }
-
-  void _applyPreset(List<bool> days) => setState(() {
-        _repeatDays = List<bool>.from(days);
-        _recurrenceKind = RecurrenceKind.weekly;
-      });
 
   void _delete() =>
       Navigator.of(context).pop(AlarmEditResult(widget.alarm, deleted: true));
@@ -460,33 +457,25 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
             _AnimatedSection(
               index: 1,
               controller: _entranceController,
-              child: NothingPanel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    NothingSectionLabel('Repeat', trailing: _scheduleSummary),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final entry in const <(RecurrenceKind, String)>[
-                          (RecurrenceKind.once, 'ONCE'),
-                          (RecurrenceKind.weekly, 'WEEKLY'),
-                          (RecurrenceKind.everyNWeeks, 'EVERY N WEEKS'),
-                          (RecurrenceKind.monthlyNthWeekday, 'NTH WEEKDAY'),
-                          (RecurrenceKind.monthlyDayOfMonth, 'DAY OF MONTH'),
-                        ])
-                          NothingChoicePill(
-                            label: entry.$2,
-                            selected: _recurrenceKind == entry.$1,
-                            onTap: () => _setKind(entry.$1),
-                          ),
-                      ],
-                    ),
-                    ..._buildRecurrenceControls(),
-                  ],
-                ),
+              child: RecurrenceControls(
+                kind: _recurrenceKind,
+                repeatDays: _repeatDays,
+                intervalWeeks: _intervalWeeks,
+                nthOfMonth: _nthOfMonth,
+                weekdayOfMonth: _weekdayOfMonth,
+                dayOfMonth: _dayOfMonth,
+                scheduleSummary: _scheduleSummary,
+                onKindChanged: _setKind,
+                onRepeatDaysChanged: (days) =>
+                    setState(() => _repeatDays = days),
+                onIntervalWeeksChanged: (weeks) =>
+                    setState(() => _intervalWeeks = weeks),
+                onNthOfMonthChanged: (nth) =>
+                    setState(() => _nthOfMonth = nth),
+                onWeekdayOfMonthChanged: (weekday) =>
+                    setState(() => _weekdayOfMonth = weekday),
+                onDayOfMonthChanged: (day) =>
+                    setState(() => _dayOfMonth = day),
               ),
             ),
             const SizedBox(height: 12),
@@ -517,72 +506,21 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
             _AnimatedSection(
               index: 3,
               controller: _entranceController,
-              child: NothingPanel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    NothingSectionLabel(
-                      'Dismiss protocol',
-                      trailing: dismissPolicyLabel(_dismissPolicy),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      dismissPolicyDescription(_dismissPolicy),
-                      style: NothingTypography.bodySmall.copyWith(
-                        color: NothingColors.inkMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final policy in DismissPolicy.values)
-                          NothingChoicePill(
-                            label: dismissPolicyLabel(policy).toUpperCase(),
-                            selected: _dismissPolicy == policy,
-                            onTap: () => setState(() {
-                              _dismissPolicy = policy;
-                            }),
-                          ),
-                      ],
-                    ),
-                    if (_dismissPolicy == DismissPolicy.nfcRequired ||
-                        _dismissPolicy ==
-                            DismissPolicy.nfcWithPuzzleFallback) ...[
-                      const SizedBox(height: 16),
-                      Text(
-                        'Required tags (every selected tag must be tapped):',
-                        style: NothingTypography.bodySmall.copyWith(
-                          color: NothingColors.inkMuted,
-                        ),
-                      ),
-                      if (_nfcStatus != NfcStatus.ready) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          _nfcStatus == NfcStatus.disabled
-                              ? 'Warning: NFC is turned off on this device.'
-                              : 'Warning: this device has no NFC hardware.',
-                          style: NothingTypography.bodySmall.copyWith(
-                            color: NothingColors.red,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 12),
-                      _buildTagSelector(),
-                    ],
-                    if (_dismissPolicy ==
-                        DismissPolicy.nfcWithPuzzleFallback) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        'Solving the math puzzle is an alternate dismissal route and will be recorded as fallback use.',
-                        style: NothingTypography.bodySmall.copyWith(
-                          color: NothingColors.inkMuted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              child: DismissPolicySection(
+                dismissPolicy: _dismissPolicy,
+                tags: _tags,
+                tagsLoaded: _tagsLoaded,
+                requiredTagIds: _requiredTagIds,
+                nfcStatus: _nfcStatus,
+                onPolicyChanged: (policy) =>
+                    setState(() => _dismissPolicy = policy),
+                onToggleTag: (uuid) => setState(() {
+                  if (_requiredTagIds.contains(uuid)) {
+                    _requiredTagIds.remove(uuid);
+                  } else {
+                    _requiredTagIds.add(uuid);
+                  }
+                }),
               ),
             ),
             const SizedBox(height: 12),
@@ -830,206 +768,6 @@ class _AlarmEditScreenState extends State<AlarmEditScreen>
     );
   }
 
-  List<Widget> _buildRecurrenceControls() {
-    switch (_recurrenceKind) {
-      case RecurrenceKind.once:
-        return [
-          const SizedBox(height: 14),
-          Text(
-            'Rings once at the next occurrence of this time.',
-            style: NothingTypography.bodySmall.copyWith(
-              color: NothingColors.inkMuted,
-            ),
-          ),
-        ];
-
-      case RecurrenceKind.weekly:
-        return [
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              NothingChoicePill(
-                label: 'EVERY DAY',
-                selected: _repeatDays.every((day) => day),
-                onTap: () => _applyPreset(List<bool>.filled(7, true)),
-              ),
-              NothingChoicePill(
-                label: 'WEEKDAYS',
-                selected: _isPreset(const [0, 1, 2, 3, 4]),
-                onTap: () => _applyPreset(const [
-                  true,
-                  true,
-                  true,
-                  true,
-                  true,
-                  false,
-                  false,
-                ]),
-              ),
-              NothingChoicePill(
-                label: 'WEEKENDS',
-                selected: _isPreset(const [5, 6]),
-                onTap: () => _applyPreset(const [
-                  false,
-                  false,
-                  false,
-                  false,
-                  false,
-                  true,
-                  true,
-                ]),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _weekdayRail(),
-        ];
-
-      case RecurrenceKind.everyNWeeks:
-        return [
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final weeks in kIntervalWeekOptions)
-                NothingChoicePill(
-                  label: '$weeks WEEKS',
-                  selected: _intervalWeeks == weeks,
-                  onTap: () => setState(() => _intervalWeeks = weeks),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _weekdayRail(),
-          const SizedBox(height: 12),
-          Text(
-            'Counted from the week this alarm is saved.',
-            style: NothingTypography.bodySmall.copyWith(
-              color: NothingColors.inkMuted,
-            ),
-          ),
-        ];
-
-      case RecurrenceKind.monthlyNthWeekday:
-        return [
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final nth in kNthOptions)
-                NothingChoicePill(
-                  label: nthLabel(nth).toUpperCase(),
-                  selected: _nthOfMonth == nth,
-                  onTap: () => setState(() => _nthOfMonth = nth),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          NothingWeekdayRail(
-            selected: [for (var i = 0; i < 7; i++) i == _weekdayOfMonth],
-            onToggle: (index) => setState(() => _weekdayOfMonth = index),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Months without this occurrence are skipped.',
-            style: NothingTypography.bodySmall.copyWith(
-              color: NothingColors.inkMuted,
-            ),
-          ),
-        ];
-
-      case RecurrenceKind.monthlyDayOfMonth:
-        return [
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: 31,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                final day = index + 1;
-                return NothingChoicePill(
-                  label: '$day',
-                  selected: _dayOfMonth == day,
-                  onTap: () => setState(() => _dayOfMonth = day),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            _dayOfMonth > 28
-                ? 'Months shorter than this date are skipped.'
-                : 'Rings on the ${ordinalDay(_dayOfMonth)} of every month.',
-            style: NothingTypography.bodySmall.copyWith(
-              color: NothingColors.inkMuted,
-            ),
-          ),
-        ];
-    }
-  }
-
-  Widget _weekdayRail() => NothingWeekdayRail(
-        selected: _repeatDays,
-        onToggle: (index) =>
-            setState(() => _repeatDays[index] = !_repeatDays[index]),
-      );
-
-  bool _isPreset(List<int> indices) {
-    for (var i = 0; i < 7; i++) {
-      if (_repeatDays[i] != indices.contains(i)) return false;
-    }
-    return true;
-  }
-
-  Widget _buildTagSelector() {
-    if (!_tagsLoaded) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: LinearProgressIndicator(),
-      );
-    }
-    if (_tags.isEmpty) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: NothingColors.canvas,
-          borderRadius: BorderRadius.circular(NothingGeometry.radiusMedium),
-        ),
-        child: Text(
-          'No tags registered yet. Add some from the NFC tags screen, then assign them here.',
-          style: NothingTypography.bodySmall.copyWith(
-            color: NothingColors.inkMuted,
-          ),
-        ),
-      );
-    }
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final tag in _tags)
-          NothingChoicePill(
-            label: tag.displayName,
-            icon: Icons.nfc,
-            selected: _requiredTagIds.contains(tag.uuid),
-            onTap: () => setState(() {
-              if (_requiredTagIds.contains(tag.uuid)) {
-                _requiredTagIds.remove(tag.uuid);
-              } else {
-                _requiredTagIds.add(tag.uuid);
-              }
-            }),
-          ),
-      ],
-    );
-  }
 }
 
 class _SettingRow extends StatelessWidget {
@@ -1124,42 +862,3 @@ class _AnimatedSection extends StatelessWidget {
   }
 }
 
-class _SlidePageRoute<T> extends PageRouteBuilder<T> {
-  _SlidePageRoute({required this.builder})
-      : super(
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              builder(context),
-          transitionDuration: NothingMotion.emphasized,
-          reverseTransitionDuration: NothingMotion.standard,
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            if (MediaQuery.disableAnimationsOf(context)) {
-              return child;
-            }
-
-            final curvedAnimation = CurvedAnimation(
-              parent: animation,
-              curve: NothingMotion.curve,
-              reverseCurve: NothingMotion.curveIn,
-            );
-
-            return SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(1.0, 0.0),
-                end: Offset.zero,
-              ).animate(curvedAnimation),
-              child: FadeTransition(
-                opacity: Tween<double>(
-                  begin: 0.0,
-                  end: 1.0,
-                ).animate(CurvedAnimation(
-                  parent: animation,
-                  curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
-                )),
-                child: child,
-              ),
-            );
-          },
-        );
-
-  final WidgetBuilder builder;
-}

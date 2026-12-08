@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../models/sound_option.dart';
-import '../providers/alarm_provider.dart';
-import '../theme/nothing_colors.dart';
-import '../theme/nothing_motion.dart';
-import '../theme/nothing_typography.dart';
-import '../widgets/nothing_ui.dart';
+import '../../../shared/ui/nothing_colors.dart';
+import '../../../shared/ui/nothing_motion.dart';
+import '../../../shared/ui/nothing_typography.dart';
+import '../../../shared/ui/nothing_ui.dart';
+import '../domain/sound_option.dart';
+import 'alarm_provider.dart';
 
 class SoundPickerResult {
   const SoundPickerResult({

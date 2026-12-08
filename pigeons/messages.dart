@@ -5,7 +5,7 @@ import 'package:pigeon/pigeon.dart';
 
 @ConfigurePigeon(
   PigeonOptions(
-    dartOut: 'lib/pigeon/messages.g.dart',
+    dartOut: 'lib/shared/pigeon/messages.g.dart',
     kotlinOut:
         'android/app/src/main/kotlin/dev/cdenn/nearfield/pigeon/Messages.g.kt',
     kotlinOptions: KotlinOptions(package: 'dev.cdenn.nearfield.pigeon'),

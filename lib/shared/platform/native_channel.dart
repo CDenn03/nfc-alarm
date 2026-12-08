@@ -1,7 +1,7 @@
-import '../models/alarm.dart';
-import '../models/nfc_tag.dart';
-import '../models/recurrence.dart';
-import '../models/sound_option.dart';
+import '../../features/alarms/domain/alarm.dart';
+import '../../features/alarms/domain/recurrence.dart';
+import '../../features/alarms/domain/sound_option.dart';
+import '../../features/tags/domain/nfc_tag.dart';
 import '../pigeon/messages.g.dart';
 
 class TagDependency {

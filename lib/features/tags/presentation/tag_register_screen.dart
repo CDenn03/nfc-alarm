@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../models/nfc_tag.dart';
-import '../providers/tag_provider.dart';
-import '../theme/nothing_colors.dart';
-import '../theme/nothing_typography.dart';
-import '../widgets/nothing_ui.dart';
-import '../widgets/tag_suggestion_chip.dart';
+import '../../../shared/ui/nothing_colors.dart';
+import '../../../shared/ui/nothing_typography.dart';
+import '../../../shared/ui/nothing_ui.dart';
+import '../domain/nfc_tag.dart';
+import 'tag_provider.dart';
+import 'tag_suggestion_chip.dart';
 
 class TagRegisterScreen extends StatefulWidget {
   const TagRegisterScreen({super.key, required this.provider});

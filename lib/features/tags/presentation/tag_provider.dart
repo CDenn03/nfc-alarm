@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/nfc_tag.dart';
-import '../services/native_channel.dart';
+import '../../../shared/platform/native_channel.dart';
+import '../domain/nfc_tag.dart';
 
 class TagProvider extends ChangeNotifier {
   TagProvider(this._channel);

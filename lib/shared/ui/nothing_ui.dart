@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../models/alarm.dart';
-import '../theme/nothing_colors.dart';
-import '../theme/nothing_motion.dart';
-import '../theme/nothing_typography.dart';
+import 'day_labels.dart';
+import 'nothing_colors.dart';
+import 'nothing_motion.dart';
+import 'nothing_typography.dart';
 
 enum NothingTone { neutral, active, muted, alert }
 

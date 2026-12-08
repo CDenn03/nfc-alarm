@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:near_field/theme/nothing_theme.dart';
-import 'package:near_field/widgets/near_field_mark.dart';
+import 'package:near_field/shared/ui/nothing_theme.dart';
+import 'package:near_field/shared/ui/near_field_mark.dart';
 
 Widget _host(Widget child, {double width = 400}) => MaterialApp(
   theme: NothingTheme.light,

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../models/alarm.dart';
-import '../services/clock_format.dart';
-import '../theme/nothing_colors.dart';
-import '../theme/nothing_typography.dart';
-import 'dot_matrix_text.dart';
-import 'nothing_ui.dart';
+import '../../../shared/platform/clock_format.dart';
+import '../../../shared/ui/dot_matrix_text.dart';
+import '../../../shared/ui/nothing_colors.dart';
+import '../../../shared/ui/nothing_typography.dart';
+import '../../../shared/ui/nothing_ui.dart';
+import '../domain/alarm.dart';
 
 class AlarmListItem extends StatelessWidget {
   const AlarmListItem({

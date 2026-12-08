@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../services/clock_format.dart';
-import '../theme/nothing_colors.dart';
-import '../theme/nothing_typography.dart';
+import '../platform/clock_format.dart';
+import 'nothing_colors.dart';
+import 'nothing_typography.dart';
 import 'dot_matrix_text.dart';
 import 'nothing_ui.dart';
 
