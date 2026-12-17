@@ -137,7 +137,7 @@ class AlarmActivity : Activity() {
         resolving = false
         showingPuzzle = false
         currentTimeView.text = wallClockNow()
-        alarmLabel.text = record.label
+        alarmLabel.text = record.label.ifBlank { "Alarm" }.uppercase(Locale.getDefault())
         resolutionGroup.visibility = View.GONE
 
         val nfcState = nfcHardwareState()
@@ -148,11 +148,12 @@ class AlarmActivity : Activity() {
 
         when {
             record.usesStandardDismiss -> {
-                primaryInstruction.text = "Alarm started — dismiss when ready"
+                primaryInstruction.text = "Alarm started - dismiss when ready"
                 tagGroup.visibility = View.GONE
                 puzzleGroup.visibility = View.GONE
                 puzzleButton.visibility = View.GONE
                 dismissButton.visibility = View.VISIBLE
+                dismissButton.text = "Dismiss"
                 clearStatus()
             }
             record.usesPuzzlePrimary -> {
@@ -200,7 +201,8 @@ class AlarmActivity : Activity() {
             else -> {
                 primaryInstruction.text = "Alarm started"
                 dismissButton.visibility = View.VISIBLE
-                setStatus("Unknown dismiss policy — using dismiss button.")
+                dismissButton.text = "Dismiss"
+                setStatus("Unknown dismiss policy - using dismiss button.")
             }
         }
 
@@ -347,7 +349,7 @@ class AlarmActivity : Activity() {
             return
         }
         wrongAttempts++
-        feedback.text = "Incorrect answer — try again"
+        feedback.text = "Incorrect answer - try again"
         primaryInstruction.text = "Incorrect puzzle answer"
         setStatus("That answer is not correct.")
         findViewById<EditText>(R.id.puzzleAnswer).text?.clear()
@@ -356,7 +358,7 @@ class AlarmActivity : Activity() {
         if (wrongAttempts >= MAX_WRONG) {
             puzzle = MathPuzzle.generate()
             findViewById<TextView>(R.id.puzzleExpression).text = puzzle!!.expression
-            feedback.text = "New puzzle — keep trying"
+            feedback.text = "New puzzle - keep trying"
             wrongAttempts = 0
             if (session?.requiresNfc == true && nfcHardwareState() == NfcHw.READY) {
                 skipButton.visibility = View.VISIBLE

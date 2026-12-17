@@ -51,4 +51,4 @@
     android:excludeFromRecents="true"
     android:launchMode="singleTask"
     android:taskAffinity=""
-    android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+    android:theme="@style/AlarmTheme" />

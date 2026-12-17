@@ -3,7 +3,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#101014"
+    android:background="@color/nothing_canvas"
     android:fillViewport="true">
 
     <LinearLayout
@@ -11,94 +11,203 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:gravity="center_horizontal"
-        android:padding="28dp">
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp"
+        android:paddingTop="36dp"
+        android:paddingBottom="36dp">
 
-        <TextView
-            android:id="@+id/currentTime"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:textColor="#FFFFFF"
-            android:textSize="64sp"
-            android:textStyle="bold"
-            android:text="07:00" />
-
-        <TextView
-            android:id="@+id/alarmLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="#AAAAAA"
-            android:textSize="18sp"
-            android:text="Alarm" />
-
-        <TextView
-            android:id="@+id/primaryInstruction"
+        <!-- Clock panel -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:gravity="center"
-            android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:text="Alarm started" />
+            android:orientation="vertical"
+            android:background="@drawable/bg_nothing_panel"
+            android:paddingLeft="22dp"
+            android:paddingRight="22dp"
+            android:paddingTop="20dp"
+            android:paddingBottom="22dp">
 
-        <TextView
-            android:id="@+id/statusMessage"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <View
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:background="@drawable/bg_nothing_dot" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginLeft="10dp"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.08"
+                    android:text="TIME"
+                    android:textAllCaps="true"
+                    android:textColor="@color/nothing_ink_muted"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/alarmLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.06"
+                    android:maxWidth="180dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="ALARM"
+                    android:textAllCaps="true"
+                    android:textColor="@color/nothing_ink_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/currentTime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:letterSpacing="-0.04"
+                android:text="07:00"
+                android:textColor="@color/nothing_ink"
+                android:textSize="56sp" />
+        </LinearLayout>
+
+        <!-- Instruction panel -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:gravity="center"
-            android:minHeight="48dp"
-            android:textColor="#FFB74D"
-            android:textSize="15sp"
-            android:text=""
-            android:visibility="gone" />
+            android:orientation="vertical"
+            android:background="@drawable/bg_nothing_panel"
+            android:padding="18dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <View
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:background="@drawable/bg_nothing_dot" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="10dp"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.08"
+                    android:text="STATUS"
+                    android:textAllCaps="true"
+                    android:textColor="@color/nothing_ink_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/primaryInstruction"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:fontFamily="sans-serif"
+                android:text="Alarm started"
+                android:textColor="@color/nothing_ink"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/statusMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="sans-serif"
+                android:minHeight="0dp"
+                android:text=""
+                android:textColor="@color/nothing_red"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <!-- Tag-dismiss section -->
         <LinearLayout
             android:id="@+id/tagGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:layout_marginTop="28dp"
+            android:background="@drawable/bg_nothing_panel"
+            android:padding="18dp"
             android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <View
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:background="@drawable/bg_nothing_dot" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="10dp"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.08"
+                    android:text="NFC TAGS"
+                    android:textAllCaps="true"
+                    android:textColor="@color/nothing_ink_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/progressText"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#FFFFFF"
-                android:textSize="22sp"
-                android:text="0 of 0 tags" />
+                android:layout_marginTop="14dp"
+                android:fontFamily="monospace"
+                android:text="0 of 0 tags"
+                android:textColor="@color/nothing_ink"
+                android:textSize="22sp" />
 
             <TextView
                 android:id="@+id/remainingText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center"
-                android:textColor="#C7C7CC"
-                android:textSize="16sp"
-                android:text="Tap: —" />
+                android:layout_marginTop="10dp"
+                android:fontFamily="sans-serif"
+                android:text="Still needed: —"
+                android:textColor="@color/nothing_ink_muted"
+                android:textSize="15sp" />
 
             <TextView
                 android:id="@+id/nfcHint"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:textColor="#8E8E93"
-                android:textSize="14sp"
-                android:text="Hold the phone to each tag" />
+                android:layout_marginTop="16dp"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.06"
+                android:text="HOLD THE PHONE TO EACH TAG"
+                android:textAllCaps="true"
+                android:textColor="@color/nothing_outline_strong"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- Simple dismiss (no tags required) -->
         <Button
             android:id="@+id/dismissButton"
-            android:layout_width="wrap_content"
+            style="@style/NothingButton.Primary"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="48dp"
-            android:paddingHorizontal="40dp"
+            android:layout_marginTop="20dp"
             android:text="Dismiss"
             android:visibility="gone" />
 
@@ -107,67 +216,101 @@
             android:id="@+id/puzzleGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:layout_marginTop="32dp"
+            android:background="@drawable/bg_nothing_panel"
+            android:padding="18dp"
             android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <View
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:background="@drawable/bg_nothing_dot" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="10dp"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.08"
+                    android:text="MATH PUZZLE"
+                    android:textAllCaps="true"
+                    android:textColor="@color/nothing_ink_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/puzzleIntro"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:textColor="#C7C7CC"
-                android:textSize="14sp"
-                android:text="Solve this puzzle to dismiss the alarm" />
+                android:layout_marginTop="14dp"
+                android:fontFamily="sans-serif"
+                android:text="Solve this puzzle to dismiss the alarm"
+                android:textColor="@color/nothing_ink_muted"
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/puzzleExpression"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:textColor="#FFFFFF"
-                android:textSize="28sp"
-                android:textStyle="bold"
-                android:text="(0 + 0) - (0 × 0)" />
+                android:layout_marginTop="18dp"
+                android:fontFamily="monospace"
+                android:gravity="center"
+                android:letterSpacing="-0.02"
+                android:text="(0 + 0) - (0 × 0)"
+                android:textColor="@color/nothing_ink"
+                android:textSize="28sp" />
 
             <EditText
                 android:id="@+id/puzzleAnswer"
-                android:layout_width="200dp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_nothing_input"
+                android:fontFamily="monospace"
                 android:gravity="center"
-                android:inputType="numberSigned"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#8E8E93"
                 android:hint="Answer"
-                android:importantForAutofill="no" />
+                android:importantForAutofill="no"
+                android:inputType="numberSigned"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:textColor="@color/nothing_ink"
+                android:textColorHint="@color/nothing_ink_muted"
+                android:textSize="18sp" />
 
             <TextView
                 android:id="@+id/puzzleFeedback"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:textColor="#FF6B6B"
-                android:textSize="15sp"
-                android:text="" />
+                android:layout_marginTop="10dp"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:text=""
+                android:textColor="@color/nothing_red"
+                android:textSize="14sp" />
 
             <Button
                 android:id="@+id/puzzleSubmit"
-                android:layout_width="wrap_content"
+                style="@style/NothingButton.Ink"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:paddingHorizontal="32dp"
+                android:layout_marginTop="12dp"
                 android:text="Submit" />
 
             <Button
                 android:id="@+id/skipButton"
-                android:layout_width="wrap_content"
+                style="@style/NothingButton.Text"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="4dp"
                 android:text="Back to NFC"
-                android:visibility="gone"
-                style="?android:attr/borderlessButtonStyle" />
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- Resolution confirmation -->
@@ -175,39 +318,65 @@
             android:id="@+id/resolutionGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:layout_marginTop="40dp"
+            android:background="@drawable/bg_nothing_panel"
+            android:padding="18dp"
             android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <View
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:background="@drawable/bg_nothing_dot" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="10dp"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.08"
+                    android:text="RESOLVED"
+                    android:textAllCaps="true"
+                    android:textColor="@color/nothing_ink_muted"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/resolutionText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:textColor="#81C784"
-                android:textSize="20sp"
-                android:text="Alarm dismissed" />
+                android:layout_marginTop="14dp"
+                android:fontFamily="sans-serif"
+                android:text="Alarm dismissed"
+                android:textColor="@color/nothing_ink"
+                android:textSize="18sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- Footer actions -->
         <Button
             android:id="@+id/puzzleButton"
-            android:layout_width="wrap_content"
+            style="@style/NothingButton.Outline"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="40dp"
+            android:layout_marginTop="20dp"
             android:text="Use math puzzle instead"
-            android:visibility="gone"
-            style="?android:attr/borderlessButtonStyle" />
+            android:visibility="gone" />
 
         <Button
             android:id="@+id/snoozeButton"
-            android:layout_width="wrap_content"
+            style="@style/NothingButton.Text"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:text="Snooze"
-            android:visibility="gone"
-            style="?android:attr/borderlessButtonStyle" />
+            android:visibility="gone" />
 
     </LinearLayout>
 </ScrollView>

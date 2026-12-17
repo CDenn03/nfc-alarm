@@ -18,4 +18,71 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>
+
+    <!-- Native ringing UI — matches Flutter Nothing light system. -->
+    <style name="AlarmTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/nothing_canvas</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:statusBarColor">@color/nothing_canvas</item>
+        <item name="android:navigationBarColor">@color/nothing_canvas</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorPrimary">@color/nothing_ink</item>
+        <item name="android:colorAccent">@color/nothing_red</item>
+        <item name="android:textColorPrimary">@color/nothing_ink</item>
+        <item name="android:textColorSecondary">@color/nothing_ink_muted</item>
+    </style>
+
+    <style name="NothingButton.Primary" parent="@android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/bg_nothing_button_primary</item>
+        <item name="android:textColor">@color/nothing_white</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingLeft">22dp</item>
+        <item name="android:paddingRight">22dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="NothingButton.Ink" parent="@android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/bg_nothing_button_ink</item>
+        <item name="android:textColor">@color/nothing_white</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingLeft">22dp</item>
+        <item name="android:paddingRight">22dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="NothingButton.Outline" parent="@android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/bg_nothing_button_outline</item>
+        <item name="android:textColor">@color/nothing_ink</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:paddingLeft">22dp</item>
+        <item name="android:paddingRight">22dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="NothingButton.Text" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:textColor">@color/nothing_ink</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
 </resources>

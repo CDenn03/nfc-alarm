@@ -2,5 +2,15 @@
 <resources>
     <color name="ic_launcher_background">#181B1A</color>
     <color name="splash_background">#E4E8EB</color>
-    <color name="accent_red">#D71920</color>
+
+    <color name="nothing_canvas">#E4E8EB</color>
+    <color name="nothing_surface">#F8F8F6</color>
+    <color name="nothing_ink">#181B1A</color>
+    <color name="nothing_ink_muted">#626765</color>
+    <color name="nothing_outline">#C7CDCF</color>
+    <color name="nothing_outline_strong">#929896</color>
+    <color name="nothing_red">#D71920</color>
+    <color name="nothing_red_dark">#AA1117</color>
+    <color name="nothing_white">#FFFFFF</color>
+    <color name="accent_red">@color/nothing_red</color>
 </resources>

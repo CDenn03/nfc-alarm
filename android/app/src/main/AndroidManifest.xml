@@ -63,7 +63,7 @@
             android:launchMode="singleTask"
             android:showWhenLocked="true"
             android:taskAffinity=""
-            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+            android:theme="@style/AlarmTheme"
             android:turnScreenOn="true" />
 
         <meta-data

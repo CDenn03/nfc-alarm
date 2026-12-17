@@ -309,6 +309,7 @@ class AlarmService : Service() {
             .setContentTitle(session.label)
             .setContentText(content)
             .setSmallIcon(R.drawable.ic_stat_near_field)
+            .setColor(getColor(R.color.nothing_red))
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
